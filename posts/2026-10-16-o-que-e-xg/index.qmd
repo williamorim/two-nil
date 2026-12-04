@@ -5,7 +5,11 @@ description: "Breve explicação sobre o uso do xG no futebol, com exemplos."
 categories: [métricas]
 ---
 
-A métrica xG fornece a probabilidade de uma finalização resultar em gol. 
+Prefere assistir? Este post também está em vídeo:
+
+{{< video https://youtu.be/HaqZGApIpPY title="O que é xG?" >}}
+
+A métrica xG fornece a probabilidade de uma finalização resultar em gol.
 
 Essa probabilidade é calculada com base em diversas características da finalização, como a posição da bola no campo, o ângulo do chute, o número de adversários próximos, o tipo de assistência recebida, a parte do corpo utilizada para finalizar, entre outras.
 
