@@ -1,0 +1,144 @@
+---
+title: "O que é PPDA?"
+date: 2026-12-08
+description: "Breve explicação sobre o uso do PPDA para medir a intensidade da pressão no futebol, com exemplos."
+categories: [métricas]
+---
+
+A métrica PPDA mede a intensidade com que um time pressiona a saída de bola do adversário.
+
+O termo vem de "passes per defensive action", que em português significa "passes por ação defensiva". Ela é calculada dividindo o número de passes que o adversário tentou pelo número de ações defensivas que o time realizou.
+
+**Quanto menor o PPDA, mais intensa é a pressão**.
+
+Um PPDA de 8 significa que o adversário conseguiu trocar, em média, 8 passes para cada ação defensiva do time. Já um PPDA de 20 indica um time que deixou o adversário trocar passes com muito mais liberdade.
+
+Como ações defensivas, geralmente são considerados os desarmes, as interceptações, as faltas cometidas e as tentativas de desarme em que o defensor foi driblado.
+
+O cálculo não utiliza o campo inteiro. São contados apenas os passes e as ações defensivas que acontecem nos 60% do campo mais próximos do gol do adversário, isto é, a região em que ele constrói e progride as jogadas. O que acontece perto do gol do time que defende fica de fora, já que ali todo time precisa defender, pressionando alto ou não.
+
+Vamos ver um exemplo utilizando a Copa do Mundo masculina de 2022. O código abaixo obtém os dados de eventos do StatsBomb.
+
+```{r}
+library(kickoff)
+library(dplyr)
+
+# Get SB open competitions
+sb_competitions <- kickoff::sb_open_competitions()
+
+# Get 2022 World Cup
+wc_2022 <- sb_competitions |>
+  filter(
+    competition_name == "FIFA World Cup",
+    competition_gender == "male",
+    season_name == 2022
+  )
+
+# Get 2022 World Cup matches
+wc_2022_matches <- kickoff::sb_open_matches(wc_2022)
+
+# Get 2022 World Cup events
+wc_2022_events <- kickoff::sb_open_events(wc_2022_matches)
+```
+
+O StatsBomb não fornece o PPDA diretamente nos dados de eventos, então precisamos contar os passes e as ações defensivas.
+
+No sistema de coordenadas do StatsBomb, o campo tem 120 unidades de comprimento e cada time ataca sempre da esquerda para a direita. Assim, os passes do adversário devem ter `x <= 72` (os 60% do campo a partir do gol dele), enquanto as ações defensivas do time que pressiona, nessa mesma região, têm `x >= 48`.
+
+```{r}
+wc_2022_ppda <- wc_2022_events |>
+  # Remove penalty shootouts
+  filter(period %in% 1:4) |>
+  mutate(
+    is_pass = type.name == "Pass",
+    is_def_action = type.name %in%
+      c("Interception", "Foul Committed", "Dribbled Past") |
+      (type.name == "Duel" & duel.type.name == "Tackle")
+  ) |>
+  filter(is_pass | is_def_action) |>
+  mutate(x = purrr::map_dbl(location, 1)) |>
+  group_by(match_id, team.name) |>
+  summarise(
+    passes = sum(is_pass & x <= 72),
+    def_actions = sum(is_def_action & x >= 48),
+    .groups = "drop"
+  ) |>
+  # Each match has two rows, so rev() gets the opponent's passes
+  group_by(match_id) |>
+  mutate(opp_passes = rev(passes)) |>
+  ungroup() |>
+  mutate(ppda = opp_passes / def_actions)
+```
+
+A tabela `wc_2022_ppda` tem uma linha por seleção em cada partida. Vamos olhar para a final.
+
+```{r}
+final_match <- wc_2022_matches |>
+  filter(competition_stage.name == "Final")
+
+final_match_ppda <- wc_2022_ppda |>
+  filter(match_id == final_match$match_id)
+
+final_match_ppda
+```
+
+```{r}
+#| echo: false
+
+fmt <- function(x) format(round(x, 1), nsmall = 1, decimal.mark = ",")
+
+arg <- final_match_ppda |> filter(team.name == "Argentina")
+fra <- final_match_ppda |> filter(team.name == "France")
+
+worst <- wc_2022_ppda |> slice_max(ppda, n = 1)
+best <- wc_2022_ppda |> slice_min(ppda, n = 1)
+```
+
+Na final, a Argentina obteve um PPDA de `r fmt(arg$ppda)`: a França tentou `r arg$opp_passes` passes na região considerada e a Argentina realizou `r arg$def_actions` ações defensivas. O PPDA da França foi de `r fmt(fra$ppda)`. Ou seja, a Argentina pressionou a saída de bola com mais intensidade.
+
+O PPDA de uma única partida varia bastante. Um time que sai na frente do placar pode recuar e pressionar menos, mesmo que esse não seja o seu estilo de jogo.
+
+O maior valor do torneio foi o da Costa Rica contra a Alemanha: `r fmt(worst$ppda)`, com apenas `r worst$def_actions` ações defensivas para `r worst$opp_passes` passes da Alemanha. Já o menor foi o do Equador contra Senegal: `r fmt(best$ppda)`, com `r best$def_actions` ações defensivas para `r best$opp_passes` passes de Senegal.
+
+Por isso, o mais comum é avaliar o PPDA ao longo de vários jogos. Nesse caso, somamos os passes e as ações defensivas de todas as partidas antes de fazer a divisão.
+
+O gráfico abaixo mostra o PPDA de cada seleção em todo o torneio. Quanto mais no topo, mais intensa foi a pressão.
+
+```{r}
+#| fig-height: 7
+library(ggplot2)
+
+wc_2022_team_ppda <- wc_2022_ppda |>
+  group_by(team.name) |>
+  summarise(
+    opp_passes = sum(opp_passes),
+    def_actions = sum(def_actions)
+  ) |>
+  mutate(ppda = opp_passes / def_actions) |>
+  arrange(ppda)
+
+wc_2022_team_ppda |>
+  ggplot(aes(x = ppda, y = reorder(team.name, -ppda))) +
+  geom_col(fill = "lightgreen") +
+  geom_text(aes(label = sprintf("%.1f", ppda)), hjust = -0.2, size = 3) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.1))) +
+  labs(
+    title = "PPDA - 2022 World Cup",
+    x = "PPDA",
+    y = NULL
+  ) +
+  theme_minimal()
+```
+
+```{r}
+#| echo: false
+
+team_best <- wc_2022_team_ppda |> slice_min(ppda, n = 1)
+team_worst <- wc_2022_team_ppda |> slice_max(ppda, n = 1)
+```
+
+O México foi a seleção com o menor PPDA do torneio (`r fmt(team_best$ppda)`), enquanto a Costa Rica teve o maior (`r fmt(team_worst$ppda)`).
+
+Vale lembrar que o PPDA mede a intensidade da pressão, não a sua eficiência. Um time pode fazer muitas ações defensivas no campo de ataque e, ainda assim, ser facilmente superado quando o adversário escapa da primeira pressão.
+
+Além disso, um PPDA alto não é necessariamente ruim. Defender em bloco baixo e deixar o adversário trocar passes longe do gol é uma estratégia como qualquer outra. Veja que as duas finalistas, Argentina e França, não estão entre as seleções que mais pressionaram.

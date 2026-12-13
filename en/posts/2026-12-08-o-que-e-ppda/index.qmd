@@ -1,0 +1,144 @@
+---
+title: "What is PPDA?"
+date: 2026-12-08
+description: "A brief explanation of how PPDA is used to measure pressing intensity in football, with examples."
+categories: [metrics]
+---
+
+The PPDA metric measures how intensely a team presses the opponent's build-up.
+
+The term stands for "passes per defensive action". It is calculated by dividing the number of passes the opponent attempted by the number of defensive actions the team made.
+
+**The lower the PPDA, the more intense the press**.
+
+A PPDA of 8 means the opponent managed, on average, 8 passes for each defensive action by the team. A PPDA of 20, on the other hand, points to a team that let the opponent pass the ball around much more freely.
+
+Defensive actions usually include tackles, interceptions, fouls committed and tackle attempts in which the defender was dribbled past.
+
+The calculation does not use the whole pitch. Only the passes and defensive actions that happen in the 60% of the pitch closest to the opponent's goal are counted, that is, the area where the opponent builds and progresses its attacks. What happens near the defending team's own goal is left out, since every team has to defend there, whether it presses high or not.
+
+Let's look at an example using the 2022 men's World Cup. The code below gets the StatsBomb event data.
+
+```{r}
+library(kickoff)
+library(dplyr)
+
+# Get SB open competitions
+sb_competitions <- kickoff::sb_open_competitions()
+
+# Get 2022 World Cup
+wc_2022 <- sb_competitions |>
+  filter(
+    competition_name == "FIFA World Cup",
+    competition_gender == "male",
+    season_name == 2022
+  )
+
+# Get 2022 World Cup matches
+wc_2022_matches <- kickoff::sb_open_matches(wc_2022)
+
+# Get 2022 World Cup events
+wc_2022_events <- kickoff::sb_open_events(wc_2022_matches)
+```
+
+StatsBomb does not provide PPDA directly in the event data, so we need to count the passes and the defensive actions ourselves.
+
+In the StatsBomb coordinate system, the pitch is 120 units long and each team always attacks from left to right. So the opponent's passes must have `x <= 72` (60% of the pitch starting from its own goal), while the pressing team's defensive actions, in that same area, have `x >= 48`.
+
+```{r}
+wc_2022_ppda <- wc_2022_events |>
+  # Remove penalty shootouts
+  filter(period %in% 1:4) |>
+  mutate(
+    is_pass = type.name == "Pass",
+    is_def_action = type.name %in%
+      c("Interception", "Foul Committed", "Dribbled Past") |
+      (type.name == "Duel" & duel.type.name == "Tackle")
+  ) |>
+  filter(is_pass | is_def_action) |>
+  mutate(x = purrr::map_dbl(location, 1)) |>
+  group_by(match_id, team.name) |>
+  summarise(
+    passes = sum(is_pass & x <= 72),
+    def_actions = sum(is_def_action & x >= 48),
+    .groups = "drop"
+  ) |>
+  # Each match has two rows, so rev() gets the opponent's passes
+  group_by(match_id) |>
+  mutate(opp_passes = rev(passes)) |>
+  ungroup() |>
+  mutate(ppda = opp_passes / def_actions)
+```
+
+The `wc_2022_ppda` table has one row per team in each match. Let's look at the final.
+
+```{r}
+final_match <- wc_2022_matches |>
+  filter(competition_stage.name == "Final")
+
+final_match_ppda <- wc_2022_ppda |>
+  filter(match_id == final_match$match_id)
+
+final_match_ppda
+```
+
+```{r}
+#| echo: false
+
+fmt <- function(x) format(round(x, 1), nsmall = 1)
+
+arg <- final_match_ppda |> filter(team.name == "Argentina")
+fra <- final_match_ppda |> filter(team.name == "France")
+
+worst <- wc_2022_ppda |> slice_max(ppda, n = 1)
+best <- wc_2022_ppda |> slice_min(ppda, n = 1)
+```
+
+In the final, Argentina had a PPDA of `r fmt(arg$ppda)`: France attempted `r arg$opp_passes` passes in the area considered and Argentina made `r arg$def_actions` defensive actions. France's PPDA was `r fmt(fra$ppda)`. In other words, Argentina pressed the build-up more intensely.
+
+The PPDA of a single match varies a lot. A team that takes the lead may drop deeper and press less, even if that is not its usual style of play.
+
+The highest value of the tournament was Costa Rica's against Germany: `r fmt(worst$ppda)`, with only `r worst$def_actions` defensive actions for `r worst$opp_passes` passes by Germany. The lowest was Ecuador's against Senegal: `r fmt(best$ppda)`, with `r best$def_actions` defensive actions for `r best$opp_passes` passes by Senegal.
+
+That is why PPDA is usually evaluated over several matches. In that case, we add up the passes and the defensive actions of all matches before dividing.
+
+The chart below shows each team's PPDA over the whole tournament. The closer to the top, the more intense the press.
+
+```{r}
+#| fig-height: 7
+library(ggplot2)
+
+wc_2022_team_ppda <- wc_2022_ppda |>
+  group_by(team.name) |>
+  summarise(
+    opp_passes = sum(opp_passes),
+    def_actions = sum(def_actions)
+  ) |>
+  mutate(ppda = opp_passes / def_actions) |>
+  arrange(ppda)
+
+wc_2022_team_ppda |>
+  ggplot(aes(x = ppda, y = reorder(team.name, -ppda))) +
+  geom_col(fill = "lightgreen") +
+  geom_text(aes(label = sprintf("%.1f", ppda)), hjust = -0.2, size = 3) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.1))) +
+  labs(
+    title = "PPDA - 2022 World Cup",
+    x = "PPDA",
+    y = NULL
+  ) +
+  theme_minimal()
+```
+
+```{r}
+#| echo: false
+
+team_best <- wc_2022_team_ppda |> slice_min(ppda, n = 1)
+team_worst <- wc_2022_team_ppda |> slice_max(ppda, n = 1)
+```
+
+Mexico was the team with the lowest PPDA of the tournament (`r fmt(team_best$ppda)`), while Costa Rica had the highest (`r fmt(team_worst$ppda)`).
+
+Keep in mind that PPDA measures the intensity of the press, not its effectiveness. A team can make many defensive actions in the attacking half and still be easily bypassed once the opponent escapes the first press.
+
+Also, a high PPDA is not necessarily bad. Defending in a low block and letting the opponent pass the ball around far from goal is a strategy like any other. Note that the two finalists, Argentina and France, are not among the teams that pressed the most.
