@@ -2,6 +2,7 @@
 title: "Volume de jogo no terço final"
 date: 2026-11-07
 description: "Um gráfico de barras minuto a minuto para visualizar qual time dominou cada trecho da partida, usando dados de eventos do StatsBomb."
+image: capa.png
 categories: [visualização, dados de eventos]
 ---
 

@@ -24,3 +24,9 @@ div.quarto-post .listing-categories {
     font-size: 0.55em;
   }
 }
+
+// Espaço entre o título do post e a descrição. O seletor repete o do Quarto,
+// que zera essa margem usando o id do bloco de título.
+#title-block-header.quarto-title-block.default .description {
+  margin-top: 1rem;
+}

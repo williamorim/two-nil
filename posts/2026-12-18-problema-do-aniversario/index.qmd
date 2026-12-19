@@ -1,0 +1,263 @@
+---
+title: "O problema do aniversário e a Copa do Mundo"
+date: 2026-12-18
+description: "Qual a chance de 2 jogadores de uma seleção na Copa fazerem aniversário no mesmo dia?"
+image: capa.png
+categories: [probabilidade]
+---
+
+Prefere assistir? Este post também está em vídeo:
+
+{{< video https://youtu.be/6CL1LH1vxKs title="O problema do aniversário e a Copa do Mundo" >}}
+
+Num grupo de 23 pessoas, qual é a chance de pelo menos duas fazerem aniversário no mesmo dia?
+
+A resposta é 50,7%. Esse resultado é conhecido como problema do aniversário e costuma surpreender, porque 23 pessoas parecem poucas para um ano com 365 dias.
+
+Durante muito tempo, 23 foi também o número de jogadores que cada seleção levava para a Copa do Mundo. Se a conta estiver certa, em cerca de metade das seleções de cada Copa deve haver dois jogadores que fazem aniversário no mesmo dia. Neste post, vamos fazer a conta, simular o problema em R e conferir o resultado com os elencos reais.
+
+## Por que a intuição erra
+
+A pergunta que costumamos responder de cabeça é outra: qual é a chance de alguém do grupo fazer aniversário no mesmo dia que eu? Essa chance é realmente pequena, cerca de 6% num grupo de 23 pessoas.
+
+O problema, porém, não fixa uma pessoa nem uma data. Qualquer par de pessoas serve, e o número de pares cresce muito mais rápido do que o número de pessoas. Com 23 pessoas, há 253 pares possíveis.
+
+Cada par tem uma chance pequena de coincidir (1 em 365), mas são 253 tentativas.
+
+## A conta
+
+É mais fácil calcular a probabilidade do evento contrário: ninguém do grupo faz aniversário no mesmo dia que outra pessoa.
+
+Vamos supor um ano de 365 dias, todos com a mesma chance de ser o aniversário de alguém. A primeira pessoa pode fazer aniversário em qualquer dia. A segunda precisa fazer em um dos 364 dias restantes, a terceira em um dos 363, e assim por diante. Para 23 pessoas:
+
+$$
+P(\text{nenhuma coincidência}) = \frac{365}{365} \times \frac{364}{365} \times \frac{363}{365} \times \dots \times \frac{343}{365} \approx 0{,}493
+$$
+
+A probabilidade de haver pelo menos uma coincidência é o que falta para 1, isto é, 0,507.
+
+```{r}
+#| include: false
+# Probability of at least one shared birthday in a group of n people
+p_shared <- function(n) {
+  1 - prod((365 - seq_len(n) + 1) / 365)
+}
+```
+
+O gráfico abaixo mostra como a probabilidade cresce com o tamanho do grupo. Ela passa de 50% exatamente em 23 pessoas.
+
+```{r}
+#| echo: false
+library(dplyr)
+library(ggplot2)
+
+tibble(n = 1:60) |>
+  mutate(p = purrr::map_dbl(n, p_shared)) |>
+  ggplot(aes(x = n, y = p)) +
+  geom_line(colour = "#1b7a3d", linewidth = 1) +
+  geom_hline(yintercept = 0.5, linetype = "dashed", colour = "grey50") +
+  geom_vline(xintercept = 23, linetype = "dashed", colour = "grey50") +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(
+    title = "Probabilidade de pelo menos um aniversário em comum",
+    x = "Tamanho do grupo",
+    y = "Probabilidade"
+  ) +
+  theme_minimal()
+```
+
+Com 40 pessoas, a probabilidade já é de 89%. Com 60, passa de 99%.
+
+## Simulação
+
+Outra forma de chegar ao resultado é simular. O código abaixo sorteia 23 aniversários entre os 365 dias do ano, verifica se algum se repete e faz isso 100 mil vezes.
+
+```{r}
+set.seed(23)
+
+sims <- replicate(
+  100000,
+  any(duplicated(sample(365, 23, replace = TRUE)))
+)
+
+mean(sims)
+```
+
+A proporção de grupos simulados com pelo menos uma coincidência fica muito próxima do valor calculado.
+
+## Os elencos das Copas
+
+Para conferir com dados reais, vamos usar a base [worldcup](https://github.com/jfjelstul/worldcup), de Joshua C. Fjelstul, que reúne os elencos de todas as Copas do Mundo até 2022 e a data de nascimento dos jogadores.
+
+Vamos ficar com as Copas masculinas a partir de 2002, quando os elencos passaram a ter 23 jogadores.
+
+```{r}
+library(dplyr)
+
+base_url <- "https://raw.githubusercontent.com/jfjelstul/worldcup/master/data-csv/"
+
+players <- readr::read_csv(paste0(base_url, "players.csv"))
+squads <- readr::read_csv(paste0(base_url, "squads.csv"))
+
+wc_squads <- squads |>
+  filter(stringr::str_detect(tournament_name, "Men's")) |>
+  mutate(year = readr::parse_number(tournament_name)) |>
+  filter(year >= 2002) |>
+  left_join(
+    players |> select(player_id, birth_date),
+    by = "player_id"
+  ) |>
+  mutate(
+    player = if_else(
+      given_name == "not applicable",
+      family_name,
+      paste(given_name, family_name)
+    ),
+    # Day and month only: the year of birth does not matter
+    birthday = format(as.Date(birth_date), "%d/%m")
+  ) |>
+  select(year, team_name, player, birth_date, birthday)
+```
+
+Para cada seleção, contamos o número de jogadores e verificamos se algum aniversário se repete.
+
+```{r}
+wc_shared <- wc_squads |>
+  group_by(year, team_name) |>
+  summarise(
+    n_players = n(),
+    shared = any(duplicated(birthday)),
+    .groups = "drop"
+  )
+```
+
+### A Copa de 2014
+
+```{r}
+#| echo: false
+
+fmt_pct <- function(x) {
+  paste0(format(round(100 * x, 1), nsmall = 1, decimal.mark = ","), "%")
+}
+fmt_num <- function(x) format(round(x, 1), nsmall = 1, decimal.mark = ",")
+
+shared_2014 <- wc_shared |> filter(year == 2014)
+```
+
+Vamos começar pela Copa de 2014, no Brasil. A tabela abaixo mostra todos os pares de jogadores da mesma seleção que fazem aniversário no mesmo dia.
+
+```{r}
+wc_squads |>
+  filter(year == 2014) |>
+  group_by(team_name, birthday) |>
+  filter(n() > 1) |>
+  summarise(players = paste(player, collapse = " e "), .groups = "drop") |>
+  knitr::kable(col.names = c("Seleção", "Aniversário", "Jogadores"))
+```
+
+Das `r nrow(shared_2014)` seleções, `r sum(shared_2014$shared)` tinham pelo menos um par de jogadores com o mesmo aniversário. O esperado pela teoria era `r fmt_num(32 * p_shared(23))`. No elenco do Brasil, Hulk e Paulinho nasceram em 25 de julho.
+
+Esse exemplo é citado com frequência, geralmente com 16 seleções em vez de 17. O número vem de uma [análise da BBC](https://www.bbc.com/news/magazine-27835311) feita com a lista da FIFA de 10 de junho de 2014. A diferença é a Croácia. A dois dias da estreia, Milan Badelj foi [convocado](https://en.wikipedia.org/wiki/2014_FIFA_World_Cup_squads#Croatia) para o lugar de Ivan Močinić, que se lesionou. Badelj faz aniversário em 25 de fevereiro, o mesmo dia de Eduardo da Silva. A lista usada pela BBC ainda tinha Močinić, que nasceu em 30 de abril e não faz par com ninguém do elenco.
+
+Ou seja, a troca de um único jogador entre 736 mudou o resultado de 16 para 17 seleções.
+
+### De 2002 a 2022
+
+Uma única Copa tem só 32 seleções, então o resultado poderia ser apenas sorte. Vamos repetir a contagem para as outras Copas.
+
+Em 2022, os elencos passaram a ter 26 jogadores, o que aumenta a probabilidade de coincidência para `r fmt_pct(p_shared(26))`. Por isso, calculamos o valor esperado somando a probabilidade de cada seleção, de acordo com o tamanho do seu elenco. A função `p_shared()` faz a conta da seção anterior para um grupo de `n` pessoas.
+
+```{r}
+# Probability of at least one shared birthday in a group of n people
+p_shared <- function(n) {
+  1 - prod((365 - seq_len(n) + 1) / 365)
+}
+
+wc_summary <- wc_shared |>
+  mutate(p = purrr::map_dbl(n_players, p_shared)) |>
+  group_by(year) |>
+  summarise(
+    squads = n(),
+    shared = sum(shared),
+    expected = sum(p)
+  )
+
+wc_summary |>
+  knitr::kable(
+    col.names = c("Copa", "Elencos", "Com aniversário em comum", "Esperado"),
+    digits = 1,
+    format.args = list(decimal.mark = ",")
+  )
+```
+
+```{r}
+#| fig-height: 4
+library(ggplot2)
+
+wc_summary |>
+  mutate(above = shared >= expected) |>
+  ggplot(aes(x = factor(year))) +
+  # Expected values as horizontal segments
+  geom_errorbar(
+    aes(ymin = expected, ymax = expected),
+    width = 0.5,
+    colour = "grey30"
+  ) +
+  geom_point(aes(y = shared, colour = above), size = 4) +
+  geom_text(
+    aes(y = shared, label = shared, vjust = ifelse(above, -1.2, 2.2)),
+    size = 3.5
+  ) +
+  scale_colour_manual(
+    values = c(`TRUE` = "#1b7a3d", `FALSE` = "firebrick"),
+    guide = "none"
+  ) +
+  scale_y_continuous(limits = c(10, 24)) +
+  labs(
+    title = "Seleções com pelo menos um aniversário em comum",
+    subtitle = "Pontos: observado (verde se maior ou igual ao esperado). Traços: esperado.",
+    x = "Copa do Mundo",
+    y = "Seleções"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+#| echo: false
+
+total <- wc_summary |>
+  summarise(across(c(squads, shared, expected), sum))
+
+wc_2006 <- wc_summary |> filter(year == 2006)
+wc_2022 <- wc_summary |> filter(year == 2022)
+
+interval <- qbinom(c(0.025, 0.975), 32, p_shared(23))
+```
+
+O número observado oscila em torno do esperado. A Copa de 2006 foi a que mais se afastou, com `r wc_2006$shared` seleções. Essa variação é normal: com 32 seleções e uma probabilidade de `r fmt_pct(p_shared(23))`, o número de seleções com coincidência fica entre `r interval[1]` e `r interval[2]` em 95% das vezes.
+
+Em 2022, com elencos maiores, o esperado subiu para `r fmt_num(wc_2022$expected)` seleções e foram observadas `r wc_2022$shared`.
+
+Somando as seis Copas, são `r total$squads` elencos, dos quais `r total$shared` tinham pelo menos um aniversário em comum (`r fmt_pct(total$shared / total$squads)`). O esperado era `r fmt_num(total$expected)` (`r fmt_pct(total$expected / total$squads)`).
+
+## Uma ressalva
+
+A conta supõe que todos os dias do ano têm a mesma chance de ser o aniversário de alguém. Para jogadores de futebol, isso não é bem verdade.
+
+```{r}
+wc_squads |>
+  distinct(player, birth_date) |>
+  count(month = lubridate::month(birth_date)) |>
+  ggplot(aes(x = factor(month), y = n)) +
+  geom_col(fill = "#1b7a3d") +
+  labs(
+    title = "Mês de nascimento dos jogadores das Copas de 2002 a 2022",
+    x = "Mês",
+    y = "Jogadores"
+  ) +
+  theme_minimal()
+```
+
+Há mais jogadores nascidos no começo do ano do que no fim. Quando os aniversários se concentram em parte do ano, a chance de coincidência fica um pouco maior do que a calculada com dias igualmente prováveis.
+
+Os dados das Copas mostram que, na prática, a diferença é pequena. O motivo dessa concentração fica para um próximo post.

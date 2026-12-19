@@ -2,6 +2,7 @@
 title: "Shot maps in R"
 date: 2026-11-06
 description: "How to draw a pitch with a team's shots using ggplot2 and ggsoccer."
+image: capa.png
 categories: [visualization, event data]
 ---
 

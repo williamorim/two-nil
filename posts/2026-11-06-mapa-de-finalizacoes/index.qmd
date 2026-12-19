@@ -2,6 +2,7 @@
 title: "Mapa de finalizações em R"
 date: 2026-11-06
 description: "Como desenhar um campinho com as finalizações de um time usando ggplot2 e ggsoccer."
+image: capa.png
 categories: [visualização, dados de eventos]
 ---
 
