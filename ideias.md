@@ -13,4 +13,3 @@ Cada ideia traz o gancho, o que o post explicaria e as fontes já lidas. Os núm
 - **Outros números da mesma fonte:** média de 1,6 ponto por jogo, que projeta 60,8 pontos; desde 2006-07, só o Reading (25 pontos) tinha mais que o Hull depois de 15 rodadas entre os promovidos; o único promovido a passar de 60 pontos foi o Ipswich, com 66, em 2000-01.
 - **Fonte:** [How Hull Compare to the Best Promoted Teams in Premier League History](https://theanalyst.com/articles/hull-city-compare-best-promoted-teams-premier-league-history-stats), Opta Analyst, 17/12/2026.
 - **A conferir:** a definição exata do modelo de xPts da Opta e a posição do Hull na data em que o post for escrito.
-
