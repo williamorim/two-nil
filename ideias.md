@@ -14,11 +14,3 @@ Cada ideia traz o gancho, o que o post explicaria e as fontes já lidas. Os núm
 - **Fonte:** [How Hull Compare to the Best Promoted Teams in Premier League History](https://theanalyst.com/articles/hull-city-compare-best-promoted-teams-premier-league-history-stats), Opta Analyst, 17/12/2026.
 - **A conferir:** a definição exata do modelo de xPts da Opta e a posição do Hull na data em que o post for escrito.
 
-## O problema do aniversário e as seleções da Copa
-
-- **Incluída em:** 17/12/2026
-- **Gancho:** num grupo de 23 pessoas, a chance de pelo menos duas fazerem aniversário no mesmo dia é de 50,73%. Na Copa de 2014, cada uma das 32 seleções tinha 23 jogadores, e em 16 delas havia dois jogadores com o mesmo aniversário: metade, como a teoria prevê.
-- **O que o post explicaria:** por que a intuição erra (o que conta é o número de pares, 253 com 23 pessoas, e não o de pessoas); a conta passo a passo; a simulação em R; a verificação com os elencos reais de uma ou mais Copas.
-- **Possível extensão:** aniversários de jogadores não são uniformes ao longo do ano (efeito da idade relativa: nascidos no começo do ano de corte aparecem mais nos elencos). Isso aumenta a chance de coincidência e rende um segundo post.
-- **Fonte:** [Birthday problem](https://en.wikipedia.org/wiki/Birthday_problem), Wikipedia. A página atribui o dado de 2014 a "uma análise das listas oficiais de elencos"; a análise original não foi lida.
-- **A conferir:** refazer a contagem com as listas oficiais (2014 e, se possível, 2018, 2022 e 2026, lembrando que os elencos passaram a ter 26 jogadores em 2022). O efeito da idade relativa foi citado de memória e precisa de fonte.

@@ -1,0 +1,309 @@
+---
+title: "O que é Post-Shot xG?"
+date: 2026-12-21
+description: "Breve explicação sobre o Post-Shot xG, a métrica que avalia a qualidade do chute e o trabalho dos goleiros, com exemplos."
+image: capa.png
+categories: [métricas]
+---
+
+A métrica Post-Shot xG (ou PSxG) fornece a probabilidade de um chute específico resultar em gol, levando em conta a qualidade da finalização.
+
+Como toda probabilidade, é um número entre 0 e 1.
+
+O [xG](../2026-10-16-o-que-e-xg/index.qmd) olha para a chance antes do chute: de onde ele saiu, com que parte do corpo, quantos adversários estavam por perto. Já o Post-Shot xG, como o nome diz, é calculado depois do chute, quando já sabemos para onde a bola foi.
+
+**O xG mede a qualidade da chance. O Post-Shot xG mede a qualidade do chute.**
+
+Um chute da entrada da área tem xG baixo. Se a bola vai no ângulo, o Post-Shot xG é alto. Se vai no meio do gol, nas mãos do goleiro, o Post-Shot xG é baixo.
+
+A métrica só vale para chutes que vão na direção do gol, isto é, os que terminam em gol ou em defesa. Um chute para fora ou bloqueado no caminho não entraria de jeito nenhum, e por isso o seu Post-Shot xG é zero.
+
+A Opta chama a mesma ideia de xGOT, de "expected goals on target" (gols esperados no alvo).
+
+## Como é calculado
+
+O Post-Shot xG é calculado a partir de modelos estatísticos. Cada empresa de dados tem o seu, mas eles costumam levar em conta:
+
+- o local do chute e as demais características da chance, como a parte do corpo utilizada (ou seja, tudo o que já entra no xG);
+- a posição em que a bola chegou ao gol, tanto na largura quanto na altura;
+- a velocidade do chute;
+- a direção e a curva da bola.
+
+O que entra muda de um modelo para outro. O [xGOT da Opta](https://theanalyst.com/na/2021/06/what-are-expected-goals-on-target-xgot/), na versão em que foi apresentado, usa o xG original do chute e a posição em que a bola chegou ao gol. Já o [modelo do StatsBomb](https://www.hudl.com/blog/a-new-way-to-measure-keepers-shot-stopping-post-shot-expected-goals) inclui também a trajetória e a velocidade da bola, além de informações da jogada, como a quantidade de defensores entre o chute e o gol e a velocidade do ataque desde a recuperação da bola.
+
+Assim como o xG, o Post-Shot xG não leva em conta quem chutou nem quem estava no gol.
+
+## Um exemplo
+
+Os dados abertos do StatsBomb não trazem o Post-Shot xG, só o xG. Mas eles trazem o ponto em que cada chute terminou, e com isso podemos construir uma versão bem simplificada da métrica.
+
+Um modelo desses precisa de muitos chutes, então vamos usar quatro torneios de seleções: a Eurocopa de 2020, a Copa do Mundo de 2022, a Copa América de 2024 e a Eurocopa de 2024.
+
+```{r}
+library(kickoff)
+library(dplyr)
+
+# Get SB open competitions
+sb_competitions <- kickoff::sb_open_competitions()
+
+# Get four men's international tournaments
+tournaments <- sb_competitions |>
+  filter(
+    competition_gender == "male",
+    competition_name %in% c("FIFA World Cup", "UEFA Euro", "Copa America"),
+    season_name %in% c("2020", "2022", "2024")
+  )
+
+matches <- kickoff::sb_open_matches(tournaments)
+events <- kickoff::sb_open_events(matches)
+```
+
+Vamos ficar apenas com os chutes que terminaram em gol ou em defesa, sem contar os pênaltis.
+
+Quando o goleiro defende, o StatsBomb registra o ponto em que a bola foi parada, que fica um pouco antes da linha do gol. Para saber em que ponto do gol o chute chegaria, prolongamos a linha reta entre o local do chute e o local da defesa até a linha do gol.
+
+No sistema de coordenadas do StatsBomb, a linha do gol fica em `x = 120` e o gol vai de `y = 36` a `y = 44`, com o centro em `y = 40`. As medidas estão em jardas (uma jarda tem cerca de 0,91 metro). A variável `side` guarda a distância entre o ponto em que o chute chegaria e o centro do gol: 0 é um chute no meio do gol e 4 é um chute rente à trave.
+
+```{r}
+shots_on_target <- events |>
+  # Remove penalty shootouts and penalties
+  filter(type.name == "Shot", period %in% 1:4, shot.type.name != "Penalty") |>
+  filter(shot.outcome.name %in% c("Goal", "Saved", "Saved to Post")) |>
+  mutate(
+    goal = shot.outcome.name == "Goal",
+    xg = shot.statsbomb_xg,
+    x0 = purrr::map_dbl(location, 1),
+    y0 = purrr::map_dbl(location, 2),
+    x1 = purrr::map_dbl(shot.end_location, 1),
+    y1 = purrr::map_dbl(shot.end_location, 2)
+  ) |>
+  # Remove one shot that was saved behind the point it was taken from
+  filter(x1 > x0) |>
+  mutate(
+    # Extend the shot path to the goal line (x = 120)
+    goal_y = y0 + (y1 - y0) * (120 - x0) / (x1 - x0),
+    side = pmin(abs(goal_y - 40), 4)
+  )
+```
+
+O gráfico abaixo mostra a proporção de chutes que viraram gol de acordo com a distância para o centro do gol.
+
+```{r}
+#| fig-height: 4
+library(ggplot2)
+
+shots_on_target |>
+  mutate(
+    side_band = cut(
+      side,
+      breaks = 0:4,
+      labels = c("0 a 1", "1 a 2", "2 a 3", "3 a 4"),
+      include.lowest = TRUE
+    )
+  ) |>
+  group_by(side_band) |>
+  summarise(shots = n(), goal_rate = mean(goal)) |>
+  ggplot(aes(x = side_band, y = goal_rate)) +
+  geom_col(fill = "#1b7a3d") +
+  geom_text(
+    aes(label = paste0(round(100 * goal_rate), "%")),
+    vjust = -0.5
+  ) +
+  scale_y_continuous(
+    labels = scales::label_percent(),
+    expand = expansion(mult = c(0, 0.12))
+  ) +
+  labs(
+    title = "Chutes no alvo que viraram gol",
+    x = "Distância para o centro do gol (jardas)",
+    y = "Proporção de gols"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+#| echo: false
+
+fmt_pct <- function(x) {
+  paste0(format(round(100 * x, 1), nsmall = 1, decimal.mark = ","), "%")
+}
+fmt_num <- function(x) {
+  format(round(x, 2), nsmall = 2, decimal.mark = ",")
+}
+
+n_shots <- nrow(shots_on_target)
+n_matches <- nrow(matches)
+rate_centre <- mean(shots_on_target$goal[shots_on_target$side <= 1])
+rate_post <- mean(shots_on_target$goal[shots_on_target$side > 3])
+```
+
+São `r format(n_shots, big.mark = ".", decimal.mark = ",")` chutes em `r n_matches` partidas. Dos que foram no meio do gol, `r fmt_pct(rate_centre)` entraram. Dos que foram perto da trave, `r fmt_pct(rate_post)`.
+
+O nosso modelo é uma regressão logística com apenas duas informações: o xG do chute e a distância para o centro do gol. O xG entra transformado pela função `qlogis()`, que o coloca na mesma escala em que a regressão logística trabalha.
+
+```{r}
+psxg_model <- glm(
+  goal ~ qlogis(xg) + side,
+  family = binomial,
+  data = shots_on_target
+)
+
+shots_on_target <- shots_on_target |>
+  mutate(psxg = predict(psxg_model, type = "response"))
+```
+
+A coluna `psxg` é a nossa versão do Post-Shot xG. A tabela abaixo mostra os cinco gols da Copa do Mundo de 2022 em que o chute mais aumentou a probabilidade de gol.
+
+```{r}
+wc_2022_matches <- matches |>
+  filter(
+    competition.competition_name == "FIFA World Cup",
+    season.season_name == "2022"
+  )
+
+wc_2022_shots <- shots_on_target |>
+  filter(match_id %in% wc_2022_matches$match_id)
+
+wc_2022_shots |>
+  filter(goal) |>
+  slice_max(psxg - xg, n = 5) |>
+  select(player.name, team.name, xg, psxg) |>
+  knitr::kable(
+    col.names = c("Jogador", "Seleção", "xG", "Post-Shot xG"),
+    digits = 2,
+    format.args = list(decimal.mark = ",")
+  )
+```
+
+```{r}
+#| echo: false
+
+top_shot <- wc_2022_shots |>
+  filter(goal) |>
+  slice_max(psxg - xg, n = 1)
+```
+
+No primeiro deles, a chance valia `r fmt_num(top_shot$xg)` antes do chute e passou a valer `r fmt_num(top_shot$psxg)` depois dele, porque a bola foi no canto.
+
+Essa comparação também serve para avaliar finalizadores. Um jogador cujos chutes somam mais Post-Shot xG do que xG está executando as finalizações melhor do que a média.
+
+Os cinco gols estão nos vídeos abaixo, tirados dos melhores momentos de cada partida publicados pela FIFA. Cada vídeo já começa no lance do gol.
+
+::: {.panel-tabset}
+
+### Mac Allister
+
+Polônia 0 x 2 Argentina, fase de grupos.
+
+{{< video https://youtu.be/NpXbckymq5E start="50" >}}
+
+### Leão
+
+Portugal 3 x 2 Gana, fase de grupos.
+
+{{< video https://youtu.be/RJ4jlutcSbY start="68" >}}
+
+### Weah
+
+Estados Unidos 1 x 1 País de Gales, fase de grupos.
+
+{{< video https://youtu.be/5PTZIJ6h9sc start="22" >}}
+
+### Vlahović
+
+Sérvia 2 x 3 Suíça, fase de grupos.
+
+{{< video https://youtu.be/PHegMuOT_t8 start="50" >}}
+
+### Depay
+
+Holanda 3 x 1 Estados Unidos, oitavas de final.
+
+{{< video https://youtu.be/4WGpIOwkLA4 start="17" >}}
+
+:::
+
+## Avaliando goleiros
+
+O uso mais comum do Post-Shot xG é avaliar os goleiros.
+
+Como a métrica já desconta a qualidade do chute, ela mede a dificuldade da defesa. Não defender um chute com Post-Shot xG de 0,9 é normal. Sofrer um gol em um chute de 0,1 é uma falha.
+
+Se somarmos o Post-Shot xG de todos os chutes que um goleiro enfrentou, teremos uma estimativa de quantos gols um goleiro mediano sofreria com aqueles mesmos chutes. Depois, é só comparar com os gols que ele de fato sofreu:
+
+- se sofreu mais gols do que a soma do Post-Shot xG, a atuação foi ruim;
+- se sofreu menos gols do que a soma do Post-Shot xG, a atuação foi boa.
+
+Essa diferença costuma ser chamada de gols evitados. O StatsBomb usa a sigla GSAA, de "goals saved above average" (gols evitados acima da média).
+
+Vamos fazer essa conta para a Copa do Mundo de 2022. Nos dados do StatsBomb, cada chute está ligado ao evento do goleiro que tentou a defesa, e é assim que descobrimos quem estava no gol.
+
+```{r}
+goalkeeper_events <- events |>
+  filter(type.name == "Goal Keeper") |>
+  select(related_events = id, goalkeeper = player.name)
+
+wc_2022_goalkeepers <- wc_2022_shots |>
+  select(id, related_events, goal, psxg) |>
+  tidyr::unnest(related_events) |>
+  inner_join(goalkeeper_events, by = "related_events") |>
+  distinct(id, .keep_all = TRUE) |>
+  group_by(goalkeeper) |>
+  summarise(
+    shots_faced = n(),
+    goals_conceded = sum(goal),
+    psxg = sum(psxg)
+  ) |>
+  mutate(goals_prevented = psxg - goals_conceded)
+```
+
+O gráfico abaixo mostra os gols evitados pelos goleiros que enfrentaram pelo menos 10 chutes no alvo. Em verde estão os que sofreram menos gols do que o esperado e, em vermelho, os que sofreram mais.
+
+```{r}
+#| fig-height: 7
+wc_2022_goalkeepers |>
+  filter(shots_faced >= 10) |>
+  mutate(fill = ifelse(goals_prevented > 0, "#1b7a3d", "firebrick")) |>
+  ggplot(
+    aes(
+      x = goals_prevented,
+      y = reorder(goalkeeper, goals_prevented),
+      fill = I(fill)
+    )
+  ) +
+  geom_col() +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "grey40") +
+  labs(
+    title = "Gols evitados - Copa do Mundo de 2022",
+    x = "Post-Shot xG menos gols sofridos (sem pênaltis)",
+    y = NULL
+  ) +
+  theme_minimal()
+```
+
+```{r}
+#| echo: false
+
+gk_10 <- wc_2022_goalkeepers |> filter(shots_faced >= 10)
+gk_best <- gk_10 |> slice_max(goals_prevented, n = 1)
+gk_worst <- gk_10 |> slice_min(goals_prevented, n = 1)
+gk_martinez <- wc_2022_goalkeepers |>
+  filter(goalkeeper == "Damián Emiliano Martínez")
+
+wc_goals <- sum(wc_2022_shots$goal)
+wc_psxg <- sum(wc_2022_shots$psxg)
+```
+
+O holandês `r gk_best$goalkeeper` foi quem mais evitou gols: sofreu `r gk_best$goals_conceded` em `r gk_best$shots_faced` chutes no alvo, contra `r fmt_num(gk_best$psxg)` esperados. Na outra ponta está o iraniano `r gk_worst$goalkeeper`, com `r gk_worst$goals_conceded` gols sofridos contra `r fmt_num(gk_worst$psxg)` esperados.
+
+Veja que a maioria dos goleiros ficou no vermelho. Como o modelo foi ajustado com os quatro torneios, a conta só fecha em zero no conjunto deles. Na Copa de 2022, foram `r wc_goals` gols contra `r fmt_num(wc_psxg)` esperados.
+
+## Cuidados
+
+O argentino Emiliano Martínez, eleito o melhor goleiro da Copa, aparece entre os piores do gráfico: `r gk_martinez$goals_conceded` gols sofridos em `r gk_martinez$shots_faced` chutes no alvo, contra `r fmt_num(gk_martinez$psxg)` esperados. Isso diz mais sobre a métrica do que sobre ele. Com tão poucos chutes, um ou dois gols mudam tudo, e a conta nem inclui as disputas de pênaltis, em que ele foi decisivo.
+
+Os chutes desviados são outro motivo para olhar o conjunto, e não o lance isolado. Um desvio costuma aumentar bastante a chance de gol, mas cada desvio é diferente: depende de onde ele aconteceu, de quanto mudou a bola e de o goleiro já ter saltado ou não. O valor de um chute desviado específico pode parecer estranho, e a própria Hudl, dona do StatsBomb, recomenda olhar para a soma de muitos chutes, em que essas diferenças se compensam.
+
+O Post-Shot xG também só enxerga os chutes que foram no alvo. O goleiro que sai bem do gol, corta cruzamentos ou se posiciona de modo a forçar o atacante a chutar para fora não recebe crédito por isso.
+
+Por fim, o nosso modelo é uma versão de brinquedo. Ele ignora a altura, a velocidade e a curva da bola, e supõe que todo chute viaja em linha reta, o que não vale para os chutes desviados. Os modelos das empresas de dados usam muito mais informação, mas a ideia por trás deles é a mesma.
