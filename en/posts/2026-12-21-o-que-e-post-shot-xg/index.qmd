@@ -152,7 +152,7 @@ shots_on_target <- shots_on_target |>
   mutate(psxg = predict(psxg_model, type = "response"))
 ```
 
-The `psxg` column is our version of Post-Shot xG. The table below shows the five goals of the 2022 World Cup in which the strike most increased the probability of scoring.
+The `psxg` column is our version of Post-Shot xG. The table below shows the five goals of the 2022 World Cup in which the strike most increased the probability of scoring. The video column links to FIFA's highlights of the match on YouTube, starting at the move that led to the goal.
 
 ```{r}
 wc_2022_matches <- matches |>
@@ -164,12 +164,22 @@ wc_2022_matches <- matches |>
 wc_2022_shots <- shots_on_target |>
   filter(match_id %in% wc_2022_matches$match_id)
 
+# FIFA's official highlights on YouTube, starting at each goal
+goal_videos <- c(
+  "Alexis Mac Allister" = "https://youtu.be/NpXbckymq5E?t=50",
+  "Rafael Alexandre Conceição Leão" = "https://youtu.be/RJ4jlutcSbY?t=68",
+  "Timothy Weah" = "https://youtu.be/5PTZIJ6h9sc?t=22",
+  "Dušan Vlahović" = "https://youtu.be/PHegMuOT_t8?t=50",
+  "Memphis Depay" = "https://youtu.be/4WGpIOwkLA4?t=17"
+)
+
 wc_2022_shots |>
   filter(goal) |>
   slice_max(psxg - xg, n = 5) |>
-  select(player.name, team.name, xg, psxg) |>
+  mutate(video = paste0("[watch](", goal_videos[player.name], "){target=\"_blank\"}")) |>
+  select(player.name, team.name, xg, psxg, video) |>
   knitr::kable(
-    col.names = c("Player", "Team", "xG", "Post-Shot xG"),
+    col.names = c("Player", "Team", "xG", "Post-Shot xG", "Video"),
     digits = 2
   )
 ```
@@ -185,42 +195,6 @@ top_shot <- wc_2022_shots |>
 In the first one, the chance was worth `r fmt_num(top_shot$xg)` before the shot and `r fmt_num(top_shot$psxg)` after it, because the ball went into the corner.
 
 This comparison is also used to rate finishers. A player whose shots add up to more Post-Shot xG than xG is striking the ball better than average.
-
-All five goals are in the videos below, taken from FIFA's highlights of each match. Each video starts at the move that led to the goal.
-
-::: {.panel-tabset}
-
-### Mac Allister
-
-Poland 0–2 Argentina, group stage.
-
-{{< video https://youtu.be/NpXbckymq5E start="50" >}}
-
-### Leão
-
-Portugal 3–2 Ghana, group stage.
-
-{{< video https://youtu.be/RJ4jlutcSbY start="68" >}}
-
-### Weah
-
-United States 1–1 Wales, group stage.
-
-{{< video https://youtu.be/5PTZIJ6h9sc start="22" >}}
-
-### Vlahović
-
-Serbia 2–3 Switzerland, group stage.
-
-{{< video https://youtu.be/PHegMuOT_t8 start="50" >}}
-
-### Depay
-
-Netherlands 3–1 United States, round of 16.
-
-{{< video https://youtu.be/4WGpIOwkLA4 start="17" >}}
-
-:::
 
 ## Rating goalkeepers
 

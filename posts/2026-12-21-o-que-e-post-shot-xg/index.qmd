@@ -152,7 +152,7 @@ shots_on_target <- shots_on_target |>
   mutate(psxg = predict(psxg_model, type = "response"))
 ```
 
-A coluna `psxg` é a nossa versão do Post-Shot xG. A tabela abaixo mostra os cinco gols da Copa do Mundo de 2022 em que o chute mais aumentou a probabilidade de gol.
+A coluna `psxg` é a nossa versão do Post-Shot xG. A tabela abaixo mostra os cinco gols da Copa do Mundo de 2022 em que o chute mais aumentou a probabilidade de gol. A coluna de vídeo leva aos melhores momentos da partida publicados pela FIFA no YouTube, já no instante do lance.
 
 ```{r}
 wc_2022_matches <- matches |>
@@ -164,12 +164,22 @@ wc_2022_matches <- matches |>
 wc_2022_shots <- shots_on_target |>
   filter(match_id %in% wc_2022_matches$match_id)
 
+# FIFA's official highlights on YouTube, starting at each goal
+goal_videos <- c(
+  "Alexis Mac Allister" = "https://youtu.be/NpXbckymq5E?t=50",
+  "Rafael Alexandre Conceição Leão" = "https://youtu.be/RJ4jlutcSbY?t=68",
+  "Timothy Weah" = "https://youtu.be/5PTZIJ6h9sc?t=22",
+  "Dušan Vlahović" = "https://youtu.be/PHegMuOT_t8?t=50",
+  "Memphis Depay" = "https://youtu.be/4WGpIOwkLA4?t=17"
+)
+
 wc_2022_shots |>
   filter(goal) |>
   slice_max(psxg - xg, n = 5) |>
-  select(player.name, team.name, xg, psxg) |>
+  mutate(video = paste0("[assistir](", goal_videos[player.name], "){target=\"_blank\"}")) |>
+  select(player.name, team.name, xg, psxg, video) |>
   knitr::kable(
-    col.names = c("Jogador", "Seleção", "xG", "Post-Shot xG"),
+    col.names = c("Jogador", "Seleção", "xG", "Post-Shot xG", "Vídeo"),
     digits = 2,
     format.args = list(decimal.mark = ",")
   )
@@ -186,42 +196,6 @@ top_shot <- wc_2022_shots |>
 No primeiro deles, a chance valia `r fmt_num(top_shot$xg)` antes do chute e passou a valer `r fmt_num(top_shot$psxg)` depois dele, porque a bola foi no canto.
 
 Essa comparação também serve para avaliar finalizadores. Um jogador cujos chutes somam mais Post-Shot xG do que xG está executando as finalizações melhor do que a média.
-
-Os cinco gols estão nos vídeos abaixo, tirados dos melhores momentos de cada partida publicados pela FIFA. Cada vídeo já começa no lance do gol.
-
-::: {.panel-tabset}
-
-### Mac Allister
-
-Polônia 0 x 2 Argentina, fase de grupos.
-
-{{< video https://youtu.be/NpXbckymq5E start="50" >}}
-
-### Leão
-
-Portugal 3 x 2 Gana, fase de grupos.
-
-{{< video https://youtu.be/RJ4jlutcSbY start="68" >}}
-
-### Weah
-
-Estados Unidos 1 x 1 País de Gales, fase de grupos.
-
-{{< video https://youtu.be/5PTZIJ6h9sc start="22" >}}
-
-### Vlahović
-
-Sérvia 2 x 3 Suíça, fase de grupos.
-
-{{< video https://youtu.be/PHegMuOT_t8 start="50" >}}
-
-### Depay
-
-Holanda 3 x 1 Estados Unidos, oitavas de final.
-
-{{< video https://youtu.be/4WGpIOwkLA4 start="17" >}}
-
-:::
 
 ## Avaliando goleiros
 

@@ -1,0 +1,283 @@
+---
+title: "What is Post-Shot xG?"
+date: 2026-12-21
+description: "A brief explanation of Post-Shot xG, the metric that rates the quality of a shot and the work of goalkeepers, with examples."
+image: capa.png
+categories: [metrics]
+---
+
+The Post-Shot xG metric (or PSxG) gives the probability of a specific shot ending in a goal, taking the quality of the strike into account.
+
+Like any probability, it is a number between 0 and 1.
+
+[xG](../2026-10-16-o-que-e-xg/index.qmd) looks at the chance before the shot: where it was taken from, with which body part, how many opponents were nearby. Post-Shot xG, as the name says, is calculated after the shot, when we already know where the ball went.
+
+**xG measures the quality of the chance. Post-Shot xG measures the quality of the shot.**
+
+A shot from the edge of the box has a low xG. If the ball goes into the top corner, its Post-Shot xG is high. If it goes down the middle, straight into the goalkeeper's hands, its Post-Shot xG is low.
+
+The metric only applies to shots on target, that is, those that end in a goal or in a save. A shot that goes wide or is blocked on the way would never have gone in, so its Post-Shot xG is zero.
+
+Opta calls the same idea xGOT, for "expected goals on target".
+
+## How it is calculated
+
+Post-Shot xG comes from statistical models. Each data company has its own, but they usually take into account:
+
+- the shot location and the other features of the chance, such as the body part used (in other words, everything that already goes into xG);
+- where the ball reached the goal, both across its width and its height;
+- the speed of the shot;
+- the direction and swerve of the ball.
+
+What goes in changes from one model to another. [Opta's xGOT](https://theanalyst.com/na/2021/06/what-are-expected-goals-on-target-xgot/), in the version it was introduced with, uses the shot's original xG and where the ball reached the goal. The [StatsBomb model](https://www.hudl.com/blog/a-new-way-to-measure-keepers-shot-stopping-post-shot-expected-goals) also includes the trajectory and speed of the ball, plus information about the move, such as how many defenders stand between the shot and the goal and how fast the attack developed after the ball was won.
+
+Just like xG, Post-Shot xG does not take into account who took the shot or who was in goal.
+
+## An example
+
+The StatsBomb open data does not include Post-Shot xG, only xG. But it does include the point where each shot ended, and with that we can build a very simplified version of the metric.
+
+A model like this needs a lot of shots, so we will use four international tournaments: Euro 2020, the 2022 World Cup, the 2024 Copa América and Euro 2024.
+
+```{r}
+library(kickoff)
+library(dplyr)
+
+# Get SB open competitions
+sb_competitions <- kickoff::sb_open_competitions()
+
+# Get four men's international tournaments
+tournaments <- sb_competitions |>
+  filter(
+    competition_gender == "male",
+    competition_name %in% c("FIFA World Cup", "UEFA Euro", "Copa America"),
+    season_name %in% c("2020", "2022", "2024")
+  )
+
+matches <- kickoff::sb_open_matches(tournaments)
+events <- kickoff::sb_open_events(matches)
+```
+
+We will keep only the shots that ended in a goal or in a save, leaving penalties out.
+
+When the goalkeeper makes a save, StatsBomb records the point where the ball was stopped, which is slightly in front of the goal line. To find out where on the goal the shot would have arrived, we extend the straight line between the shot location and the save location up to the goal line.
+
+In the StatsBomb coordinate system, the goal line is at `x = 120` and the goal runs from `y = 36` to `y = 44`, with its centre at `y = 40`. The measurements are in yards. The `side` variable holds the distance between the point where the shot would have arrived and the centre of the goal: 0 is a shot down the middle and 4 is a shot right next to the post.
+
+```{r}
+shots_on_target <- events |>
+  # Remove penalty shootouts and penalties
+  filter(type.name == "Shot", period %in% 1:4, shot.type.name != "Penalty") |>
+  filter(shot.outcome.name %in% c("Goal", "Saved", "Saved to Post")) |>
+  mutate(
+    goal = shot.outcome.name == "Goal",
+    xg = shot.statsbomb_xg,
+    x0 = purrr::map_dbl(location, 1),
+    y0 = purrr::map_dbl(location, 2),
+    x1 = purrr::map_dbl(shot.end_location, 1),
+    y1 = purrr::map_dbl(shot.end_location, 2)
+  ) |>
+  # Remove one shot that was saved behind the point it was taken from
+  filter(x1 > x0) |>
+  mutate(
+    # Extend the shot path to the goal line (x = 120)
+    goal_y = y0 + (y1 - y0) * (120 - x0) / (x1 - x0),
+    side = pmin(abs(goal_y - 40), 4)
+  )
+```
+
+The chart below shows the share of shots that ended in a goal according to the distance from the centre of the goal.
+
+```{r}
+#| fig-height: 4
+library(ggplot2)
+
+shots_on_target |>
+  mutate(
+    side_band = cut(
+      side,
+      breaks = 0:4,
+      labels = c("0 to 1", "1 to 2", "2 to 3", "3 to 4"),
+      include.lowest = TRUE
+    )
+  ) |>
+  group_by(side_band) |>
+  summarise(shots = n(), goal_rate = mean(goal)) |>
+  ggplot(aes(x = side_band, y = goal_rate)) +
+  geom_col(fill = "#1b7a3d") +
+  geom_text(
+    aes(label = paste0(round(100 * goal_rate), "%")),
+    vjust = -0.5
+  ) +
+  scale_y_continuous(
+    labels = scales::label_percent(),
+    expand = expansion(mult = c(0, 0.12))
+  ) +
+  labs(
+    title = "Shots on target that ended in a goal",
+    x = "Distance from the centre of the goal (yards)",
+    y = "Share of goals"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+#| echo: false
+
+fmt_pct <- function(x) {
+  paste0(format(round(100 * x, 1), nsmall = 1), "%")
+}
+fmt_num <- function(x) {
+  format(round(x, 2), nsmall = 2)
+}
+
+n_shots <- nrow(shots_on_target)
+n_matches <- nrow(matches)
+rate_centre <- mean(shots_on_target$goal[shots_on_target$side <= 1])
+rate_post <- mean(shots_on_target$goal[shots_on_target$side > 3])
+```
+
+There are `r format(n_shots, big.mark = ",")` shots in `r n_matches` matches. Of those that went down the middle, `r fmt_pct(rate_centre)` went in. Of those that went close to the post, `r fmt_pct(rate_post)`.
+
+Our model is a logistic regression with just two pieces of information: the xG of the shot and the distance from the centre of the goal. The xG goes in transformed by the `qlogis()` function, which puts it on the same scale that logistic regression works on.
+
+```{r}
+psxg_model <- glm(
+  goal ~ qlogis(xg) + side,
+  family = binomial,
+  data = shots_on_target
+)
+
+shots_on_target <- shots_on_target |>
+  mutate(psxg = predict(psxg_model, type = "response"))
+```
+
+The `psxg` column is our version of Post-Shot xG. The table below shows the five goals of the 2022 World Cup in which the strike most increased the probability of scoring. The video column links to FIFA's highlights of the match on YouTube, starting at the move that led to the goal.
+
+```{r}
+wc_2022_matches <- matches |>
+  filter(
+    competition.competition_name == "FIFA World Cup",
+    season.season_name == "2022"
+  )
+
+wc_2022_shots <- shots_on_target |>
+  filter(match_id %in% wc_2022_matches$match_id)
+
+# FIFA's official highlights on YouTube, starting at each goal
+goal_videos <- c(
+  "Alexis Mac Allister" = "https://youtu.be/NpXbckymq5E?t=50",
+  "Rafael Alexandre Conceição Leão" = "https://youtu.be/RJ4jlutcSbY?t=68",
+  "Timothy Weah" = "https://youtu.be/5PTZIJ6h9sc?t=22",
+  "Dušan Vlahović" = "https://youtu.be/PHegMuOT_t8?t=50",
+  "Memphis Depay" = "https://youtu.be/4WGpIOwkLA4?t=17"
+)
+
+wc_2022_shots |>
+  filter(goal) |>
+  slice_max(psxg - xg, n = 5) |>
+  mutate(video = paste0("[watch](", goal_videos[player.name], "){target=\"_blank\"}")) |>
+  select(player.name, team.name, xg, psxg, video) |>
+  knitr::kable(
+    col.names = c("Player", "Team", "xG", "Post-Shot xG", "Video"),
+    digits = 2
+  )
+```
+
+```{r}
+#| echo: false
+
+top_shot <- wc_2022_shots |>
+  filter(goal) |>
+  slice_max(psxg - xg, n = 1)
+```
+
+In the first one, the chance was worth `r fmt_num(top_shot$xg)` before the shot and `r fmt_num(top_shot$psxg)` after it, because the ball went into the corner.
+
+This comparison is also used to rate finishers. A player whose shots add up to more Post-Shot xG than xG is striking the ball better than average.
+
+## Rating goalkeepers
+
+The most common use of Post-Shot xG is to rate goalkeepers.
+
+Since the metric already accounts for the quality of the shot, it measures how difficult the save was. Failing to save a shot with a Post-Shot xG of 0.9 is normal. Conceding from a shot worth 0.1 is a mistake.
+
+If we add up the Post-Shot xG of every shot a goalkeeper faced, we get an estimate of how many goals an average goalkeeper would concede from those same shots. Then we just compare it with the goals he actually conceded:
+
+- if he conceded more goals than the sum of Post-Shot xG, the performance was poor;
+- if he conceded fewer goals than the sum of Post-Shot xG, the performance was good.
+
+This difference is usually called goals prevented. StatsBomb uses the acronym GSAA, for "goals saved above average".
+
+Let's do the sums for the 2022 World Cup. In the StatsBomb data, each shot is linked to the event of the goalkeeper who tried to save it, and that is how we find out who was in goal.
+
+```{r}
+goalkeeper_events <- events |>
+  filter(type.name == "Goal Keeper") |>
+  select(related_events = id, goalkeeper = player.name)
+
+wc_2022_goalkeepers <- wc_2022_shots |>
+  select(id, related_events, goal, psxg) |>
+  tidyr::unnest(related_events) |>
+  inner_join(goalkeeper_events, by = "related_events") |>
+  distinct(id, .keep_all = TRUE) |>
+  group_by(goalkeeper) |>
+  summarise(
+    shots_faced = n(),
+    goals_conceded = sum(goal),
+    psxg = sum(psxg)
+  ) |>
+  mutate(goals_prevented = psxg - goals_conceded)
+```
+
+The chart below shows the goals prevented by the goalkeepers who faced at least 10 shots on target. Those who conceded fewer goals than expected are in green and those who conceded more are in red.
+
+```{r}
+#| fig-height: 7
+wc_2022_goalkeepers |>
+  filter(shots_faced >= 10) |>
+  mutate(fill = ifelse(goals_prevented > 0, "#1b7a3d", "firebrick")) |>
+  ggplot(
+    aes(
+      x = goals_prevented,
+      y = reorder(goalkeeper, goals_prevented),
+      fill = I(fill)
+    )
+  ) +
+  geom_col() +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "grey40") +
+  labs(
+    title = "Goals prevented - 2022 World Cup",
+    x = "Post-Shot xG minus goals conceded (excluding penalties)",
+    y = NULL
+  ) +
+  theme_minimal()
+```
+
+```{r}
+#| echo: false
+
+gk_10 <- wc_2022_goalkeepers |> filter(shots_faced >= 10)
+gk_best <- gk_10 |> slice_max(goals_prevented, n = 1)
+gk_worst <- gk_10 |> slice_min(goals_prevented, n = 1)
+gk_martinez <- wc_2022_goalkeepers |>
+  filter(goalkeeper == "Damián Emiliano Martínez")
+
+wc_goals <- sum(wc_2022_shots$goal)
+wc_psxg <- sum(wc_2022_shots$psxg)
+```
+
+The Netherlands' `r gk_best$goalkeeper` prevented the most goals: he conceded `r gk_best$goals_conceded` from `r gk_best$shots_faced` shots on target, against `r fmt_num(gk_best$psxg)` expected. At the other end is Iran's `r gk_worst$goalkeeper`, with `r gk_worst$goals_conceded` goals conceded against `r fmt_num(gk_worst$psxg)` expected.
+
+Notice that most goalkeepers are in the red. Since the model was fitted on the four tournaments, the sums only balance out to zero across all of them. At the 2022 World Cup, there were `r wc_goals` goals against `r fmt_num(wc_psxg)` expected.
+
+## Caveats
+
+Argentina's Emiliano Martínez, named the best goalkeeper of the World Cup, is among the worst in the chart: `r gk_martinez$goals_conceded` goals conceded from `r gk_martinez$shots_faced` shots on target, against `r fmt_num(gk_martinez$psxg)` expected. That says more about the metric than about him. With so few shots, one or two goals change everything, and the sums do not even include penalty shootouts, in which he was decisive.
+
+Deflected shots are another reason to look at the whole and not at a single shot. A deflection usually makes a goal much more likely, but every deflection is different: it depends on where it happened, how much it changed the ball's path and whether the goalkeeper had already dived. The value of one specific deflected shot can look odd, and Hudl itself, which owns StatsBomb, recommends looking at the sum of many shots, where those differences even out.
+
+Post-Shot xG also only sees the shots that were on target. A goalkeeper who comes off his line well, claims crosses or positions himself so that the striker is forced to shoot wide gets no credit for it.
+
+Finally, our model is a toy version. It ignores the height, speed and swerve of the ball, and assumes every shot travels in a straight line, which is not true of deflected shots. The models built by data companies use far more information, but the idea behind them is the same.
+
