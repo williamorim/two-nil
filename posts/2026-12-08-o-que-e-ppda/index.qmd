@@ -2,7 +2,6 @@
 title: "O que é PPDA?"
 date: 2026-12-08
 description: "Breve explicação sobre o uso do PPDA para medir a intensidade da pressão no futebol, com exemplos."
-image: capa.png
 categories: [métricas]
 ---
 

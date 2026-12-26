@@ -2,7 +2,6 @@
 title: "O problema do aniversário e a Copa do Mundo"
 date: 2026-12-18
 description: "Qual a chance de 2 jogadores de uma seleção na Copa fazerem aniversário no mesmo dia?"
-image: capa.png
 categories: [probabilidade]
 ---
 

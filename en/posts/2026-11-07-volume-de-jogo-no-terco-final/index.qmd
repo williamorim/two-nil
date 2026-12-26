@@ -2,7 +2,6 @@
 title: "Final-third volume"
 date: 2026-11-07
 description: "A minute-by-minute bar chart to visualize which team dominated each stretch of a match, using StatsBomb event data."
-image: capa.png
 categories: [visualization, event data]
 ---
 
