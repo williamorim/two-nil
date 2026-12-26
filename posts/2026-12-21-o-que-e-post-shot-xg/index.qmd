@@ -6,6 +6,10 @@ image: capa.png
 categories: [métricas]
 ---
 
+Prefere assistir? Este post também está em vídeo:
+
+{{< video https://youtu.be/AUOAKbYkzl4 title="O que é Post-Shot xG?" >}}
+
 A métrica Post-Shot xG (ou PSxG) fornece a probabilidade de um chute específico resultar em gol, levando em conta a qualidade da finalização.
 
 Como toda probabilidade, é um número entre 0 e 1.
