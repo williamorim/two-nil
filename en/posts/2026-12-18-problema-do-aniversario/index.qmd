@@ -2,7 +2,7 @@
 title: "The birthday problem and the World Cup"
 date: 2026-12-18
 description: "What is the chance that 2 players in a World Cup squad share a birthday?"
-categories: [probability]
+categories: [Analysis]
 ---
 
 In a group of 23 people, what is the chance that at least two of them share a birthday?

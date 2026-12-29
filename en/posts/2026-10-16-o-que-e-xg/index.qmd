@@ -2,7 +2,7 @@
 title: "What is xG?"
 date: 2026-10-16
 description: "A brief explanation of how xG is used in football, with examples."
-categories: [metrics]
+categories: [Metrics]
 ---
 
 The xG metric gives the probability of a shot resulting in a goal.

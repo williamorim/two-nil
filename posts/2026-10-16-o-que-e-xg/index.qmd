@@ -2,7 +2,7 @@
 title: "O que é xG?"
 date: 2026-10-16
 description: "Breve explicação sobre o uso do xG no futebol, com exemplos."
-categories: [métricas]
+categories: [Métricas]
 ---
 
 Prefere assistir? Este post também está em vídeo:

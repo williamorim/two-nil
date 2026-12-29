@@ -2,7 +2,7 @@
 title: "What is Post-Shot xG?"
 date: 2026-12-21
 description: "A brief explanation of Post-Shot xG, the metric that rates the quality of a shot and the work of goalkeepers, with examples."
-categories: [metrics]
+categories: [Metrics]
 ---
 
 The Post-Shot xG metric (or PSxG) gives the probability of a specific shot ending in a goal, taking the quality of the strike into account.

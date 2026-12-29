@@ -1,0 +1,16 @@
+---
+title: "South American football"
+listing:
+  contents: posts
+  include:
+    categories: "South American football"
+  sort: "date desc"
+  type: default
+  fields: [date, title, description]
+  sort-ui: false
+  filter-ui: false
+page-layout: full
+toc: false
+---
+
+

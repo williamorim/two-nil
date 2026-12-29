@@ -2,7 +2,7 @@
 title: "Shot maps in R"
 date: 2026-11-06
 description: "How to draw a pitch with a team's shots using ggplot2 and ggsoccer."
-categories: [visualization, event data]
+categories: [Visualizations]
 ---
 
 A shot map is a pitch with one point for each shot, showing where it was taken from, what the outcome was and, often, the xG of the chance.

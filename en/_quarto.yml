@@ -19,7 +19,15 @@ website:
     logo-alt: "2–0"
     left:
       - href: index.qmd
-        text: Posts
+        text: Home
+      - href: metricas.qmd
+        text: "Metrics"
+      - href: visualizacoes.qmd
+        text: "Visualizations"
+      - href: analises.qmd
+        text: "Analysis"
+      - href: futebol-sul-americano.qmd
+        text: "South American football"
       - href: about.qmd
         text: About
     right:
@@ -38,12 +46,13 @@ website:
 
 format:
   html:
-    theme: [simplex, ../assets/styles.scss]
+    theme: [simplex, assets-path.scss, ../assets/styles.scss]
     toc: true
     code-copy: true
     code-link: true
     highlight-style: github
-    include-after-body: ../assets/lang-switch.html
+    include-after-body:
+      - ../assets/lang-switch.html
 
 execute:
   freeze: auto

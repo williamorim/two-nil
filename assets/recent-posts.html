@@ -1,0 +1,35 @@
+<script>
+// Home, seção "Últimos posts": mostra só os posts publicados nos últimos
+// 30 dias. O filtro roda no navegador, e não no render, porque o site só é
+// reconstruído quando há push: a janela de 30 dias precisa andar sozinha.
+// A data de cada post vem do atributo data-listing-date-sort (milissegundos),
+// que o Quarto escreve em cada item da listagem. O Quarto põe o prefixo
+// "listing-" no id definido no index.qmd. O feed RSS não é afetado.
+(function () {
+  var DAYS = 30;
+  var listing = document.getElementById("listing-ultimos-posts");
+  if (!listing) return;
+  var today = new Date();
+  today.setHours(0, 0, 0, 0);
+  // Meio dia de folga para diferenças de fuso entre o render e o leitor.
+  var cutoff = today.getTime() - DAYS * 864e5 - 432e5;
+  var posts = listing.querySelectorAll(".quarto-post");
+  var shown = 0;
+  posts.forEach(function (post) {
+    var date = Number(post.getAttribute("data-listing-date-sort"));
+    if (isNaN(date) || date >= cutoff) {
+      shown++;
+    } else {
+      post.classList.add("post-antigo");
+    }
+  });
+  if (shown === 0) {
+    var isEnglish = (document.documentElement.lang || "").toLowerCase().indexOf("en") === 0;
+    var p = document.createElement("p");
+    p.textContent = isEnglish
+      ? "No posts in the last 30 days. Browse the categories in the menu above."
+      : "Nenhum post nos últimos 30 dias. Veja as categorias no menu acima.";
+    listing.appendChild(p);
+  }
+})();
+</script>

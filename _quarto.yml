@@ -6,6 +6,9 @@ project:
   render:
     - "*.qmd"
     - "!en/"
+  # Animação de entrada, usada também pelo site em inglês.
+  resources:
+    - "assets/intro/*"
 
 lang: pt-BR
 
@@ -22,7 +25,15 @@ website:
     logo-alt: "2–0"
     left:
       - href: index.qmd
-        text: Posts
+        text: Home
+      - href: metricas.qmd
+        text: "Métricas"
+      - href: visualizacoes.qmd
+        text: "Visualizações"
+      - href: analises.qmd
+        text: "Análises"
+      - href: futebol-sul-americano.qmd
+        text: "O futebol sul-americano"
       - href: about.qmd
         text: Sobre
     right:
@@ -46,7 +57,8 @@ format:
     code-copy: true
     code-link: true
     highlight-style: github
-    include-after-body: assets/lang-switch.html
+    include-after-body:
+      - assets/lang-switch.html
 
 execute:
   freeze: auto

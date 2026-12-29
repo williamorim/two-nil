@@ -1,0 +1,14 @@
+---
+title: "Análises"
+listing:
+  contents: posts
+  include:
+    categories: "Análises"
+  sort: "date desc"
+  type: default
+  fields: [date, title, description]
+  sort-ui: false
+  filter-ui: false
+page-layout: full
+toc: false
+---

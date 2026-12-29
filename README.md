@@ -10,7 +10,9 @@ Blog de análise de dados de futebol, principalmente em R, feito com
 
 ```
 _quarto.yml          site em pt-BR (2–0) → _site/
-index.qmd            listagem de posts
+index.qmd            "Home": animação em pixel art e posts dos últimos 30 dias
+metricas.qmd, visualizacoes.qmd, analises.qmd, futebol-sul-americano.qmd
+                     uma página de listagem por categoria
 about.qmd
 posts/<slug>/index.qmd
 en/
@@ -18,7 +20,8 @@ en/
   index.qmd
   about.qmd
   posts/<slug>/index.qmd
-assets/              estilos, favicon e script de troca de idioma
+assets/              estilos, favicon, fontes e scripts (troca de idioma,
+                     filtro de 30 dias da página inicial, animação da Home)
 R/                   funções compartilhadas (ex.: theme_two_nil())
 render.sh            renderiza os dois sites, na ordem certa
 ```
@@ -32,7 +35,11 @@ diferentes por pasta em um único projeto). O site em inglês é gerado dentro d
 1. Crie `posts/AAAA-MM-DD-slug/index.qmd` (pt-BR).
 2. Crie a tradução em `en/posts/AAAA-MM-DD-slug/index.qmd`, **com o mesmo
    slug** — o botão EN/PT da navbar troca de idioma mantendo o mesmo caminho.
-3. Para usar o tema: `source(here::here("R/theme_two_nil.R"))`.
+3. Dê ao post uma das quatro categorias (`Métricas`, `Visualizações`,
+   `Análises`, `O futebol sul-americano`; em inglês, `Metrics`,
+   `Visualizations`, `Analysis`, `South American football`), escrita
+   exatamente assim: é ela que põe o post na página da categoria.
+4. Para usar o tema: `source(here::here("R/theme_two_nil.R"))`.
 
 ## Renderizar e visualizar
 

@@ -2,7 +2,7 @@
 title: "What is PPDA?"
 date: 2026-12-08
 description: "A brief explanation of how PPDA is used to measure pressing intensity in football, with examples."
-categories: [metrics]
+categories: [Metrics]
 ---
 
 The PPDA metric measures how intensely a team presses the opponent's build-up.

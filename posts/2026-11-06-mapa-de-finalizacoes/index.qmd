@@ -2,7 +2,7 @@
 title: "Mapa de finalizações em R"
 date: 2026-11-06
 description: "Como desenhar um campinho com as finalizações de um time usando ggplot2 e ggsoccer."
-categories: [visualização, dados de eventos]
+categories: [Visualizações]
 ---
 
 Um mapa de finalizações é um campo com um ponto para cada chute, indicando de onde ele saiu, qual foi o resultado e, muitas vezes, qual era o xG da chance.

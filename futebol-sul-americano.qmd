@@ -1,0 +1,16 @@
+---
+title: "O futebol sul-americano"
+listing:
+  contents: posts
+  include:
+    categories: "O futebol sul-americano"
+  sort: "date desc"
+  type: default
+  fields: [date, title, description]
+  sort-ui: false
+  filter-ui: false
+page-layout: full
+toc: false
+---
+
+

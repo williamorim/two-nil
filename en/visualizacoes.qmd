@@ -1,0 +1,14 @@
+---
+title: "Visualizations"
+listing:
+  contents: posts
+  include:
+    categories: "Visualizations"
+  sort: "date desc"
+  type: default
+  fields: [date, title, description]
+  sort-ui: false
+  filter-ui: false
+page-layout: full
+toc: false
+---

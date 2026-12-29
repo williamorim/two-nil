@@ -2,7 +2,7 @@
 title: "Volume de jogo no terço final"
 date: 2026-11-07
 description: "Um gráfico de barras minuto a minuto para visualizar qual time dominou cada trecho da partida, usando dados de eventos do StatsBomb."
-categories: [visualização, dados de eventos]
+categories: [Visualizações]
 ---
 
 Neste post, vamos construir um gráfico simples para visualizar o volume de jogo de cada seleção na final da Copa do Mundo de 2022 entre França e Argentina.

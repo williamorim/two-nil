@@ -1,13 +1,27 @@
 ---
+title: "Home"
 pagetitle: "2–0"
 listing:
+  id: ultimos-posts
   contents: posts
   sort: "date desc"
   type: default
   fields: [date, title, description, categories]
-  categories: true
   sort-ui: false
   filter-ui: false
   feed: true
 page-layout: full
+toc: false
+body-classes: home
+include-after-body:
+  - assets/intro.html
+  - assets/recent-posts.html
 ---
+
+::: {#intro-2-0}
+:::
+
+## Últimos posts
+
+::: {#ultimos-posts}
+:::

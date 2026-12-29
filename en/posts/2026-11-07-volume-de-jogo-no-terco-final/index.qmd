@@ -2,7 +2,7 @@
 title: "Final-third volume"
 date: 2026-11-07
 description: "A minute-by-minute bar chart to visualize which team dominated each stretch of a match, using StatsBomb event data."
-categories: [visualization, event data]
+categories: [Visualizations]
 ---
 
 In this post, we'll build a simple chart to visualize each team's attacking volume in the 2022 World Cup final between Argentina and France.
