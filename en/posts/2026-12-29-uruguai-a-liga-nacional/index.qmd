@@ -3,6 +3,7 @@ title: "Uruguay: how the national league works"
 date: 2026-12-29
 description: "Three tournaments, an aggregate table, a semi-final and a final: the history, the format and the champions of the Uruguayan league, in the first post of a series on South American football."
 categories: [South American football]
+draft: true
 ---
 
 In 2026, Peñarol won the Uruguayan title without winning either the Torneo Apertura or the Torneo Clausura. They finished fourth in both.

@@ -3,6 +3,7 @@ title: "Uruguai: como funciona a liga nacional"
 date: 2026-12-29
 description: "Três torneios, uma tabela anual, uma semifinal e uma final: a história, o formato e os campeões do Campeonato Uruguaio, o primeiro post da série sobre o futebol sul-americano."
 categories: [O futebol sul-americano]
+draft: true
 ---
 
 Em 2026, o Peñarol foi campeão uruguaio sem vencer nem o Torneo Apertura nem o Torneo Clausura. Ficou em quarto lugar nos dois.
