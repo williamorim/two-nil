@@ -397,6 +397,62 @@ main.content {
     @include hard-shadow(4px, rgba($ink, 0.18));
   }
 
+  // Gráficos interativos (echarts4r): mesma moldura das imagens.
+  .cell-output-display .echarts4r {
+    background: #fff;
+    border: 2px solid $ink;
+    @include hard-shadow(4px, rgba($ink, 0.18));
+    margin-bottom: 1.2rem;
+  }
+
+  // Linha do tempo: bloco ::: {.timeline} com uma lista de definições
+  // (ano e, na linha de baixo, ":   texto"). O marcador é o dos títulos.
+  // As cores podem ser trocadas no bloco, com as variáveis --tl-year e
+  // --tl-mark (nos posts de um país, as cores do país).
+  .timeline dl {
+    display: grid;
+    grid-template-columns: 4.4rem 1fr;
+    margin: 1.8rem 0 2.2rem;
+  }
+
+  .timeline dt {
+    font-family: $font-display;
+    font-weight: 700;
+    font-size: 1.7rem;
+    line-height: 1;
+    color: var(--tl-year, #{$pitch});
+    text-align: right;
+    padding: 0.1rem 1.2rem 0 0;
+  }
+
+  .timeline dd {
+    position: relative;
+    margin: 0;
+    padding: 0 0 1.5rem 1.6rem;
+    border-left: 3px solid $ink;
+    line-height: 1.5;
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: calc(-0.5rem - 1.5px);
+      top: 0.3rem;
+      width: 1rem;
+      height: 1rem;
+      box-sizing: border-box;
+      background: var(--tl-mark, #{$gold});
+      border: 2px solid $ink;
+    }
+
+    &:last-child {
+      padding-bottom: 0.2rem;
+    }
+
+    p {
+      margin: 0;
+    }
+  }
+
   // Tabelas com cabeçalho de tabela de classificação.
   table.table {
     font-size: 0.98rem;

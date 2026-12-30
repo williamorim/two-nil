@@ -1,9 +1,8 @@
 ---
-title: "Uruguay: how the national league works"
+title: "Uruguay: the league"
 date: 2026-12-29
 description: "Three tournaments, an aggregate table, a semi-final and a final: the history, the format and the champions of the Uruguayan league, in the first post of a series on South American football."
 categories: [South American football]
-draft: true
 ---
 
 In 2026, Peñarol won the Uruguayan title without winning either the Torneo Apertura or the Torneo Clausura. They finished fourth in both.
@@ -12,111 +11,46 @@ For anyone used to a league of 20 clubs who play each other home and away, with 
 
 This is the first post in a series on football in the countries of South America. We start with Uruguay, and with its national league: where it comes from, how it works today and who usually wins it.
 
-All the data in this post comes from [RSSSF](https://www.rsssf.org/tablesu/uruchamp.html), a foundation that collects historical football statistics. Its pages are plain text, and we will read each of them with the functions below.
+All the data in this post comes from [RSSSF](https://www.rsssf.org/tablesu/uruchamp.html), short for Rec.Sport.Soccer Statistics Foundation. It is a foundation run by volunteers that collects historical football statistics from all over the world. The name comes from rec.sport.soccer, the internet discussion group its founders were posting to when they set it up, in 1994.
 
 ```{r}
-library(dplyr)
-library(ggplot2)
-
-rsssf_url <- "https://www.rsssf.org/tablesu/"
-
-# Read an RSSSF page as a vector of text lines
-read_rsssf <- function(page) {
-  paste0(rsssf_url, page) |>
-    rvest::read_html(encoding = "latin1") |>
-    rvest::html_text() |>
-    strsplit("\n") |>
-    unlist() |>
-    trimws(which = "right")
-}
-
-# A league table row: position, club, played, won, drawn, lost, goals, points
-table_row <- paste0(
-  "^\\s*(\\d+\\.)?\\s*(\\S.*?)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)",
-  "\\s+(\\d+)-\\s*(\\d+)\\s+(\\d+)(\\s.*)?$"
-)
-
-# First league table found from line `from` onwards
-first_table <- function(lines, from = 1) {
-  lines <- lines[from:length(lines)]
-  is_row <- grepl(table_row, lines)
-  is_separator <- grepl("^[- ]+$", lines) & nzchar(trimws(lines))
-  start <- which(is_row)[1]
-  end <- start
-  while (end < length(lines) && (is_row | is_separator)[end + 1]) {
-    end <- end + 1
-  }
-  rows <- lines[start:end][is_row[start:end]]
-  fields <- regmatches(rows, regexec(table_row, rows))
-  tibble(
-    club = purrr::map_chr(fields, 3),
-    played = as.integer(purrr::map_chr(fields, 4)),
-    won = as.integer(purrr::map_chr(fields, 5)),
-    drawn = as.integer(purrr::map_chr(fields, 6)),
-    lost = as.integer(purrr::map_chr(fields, 7)),
-    goals_for = as.integer(purrr::map_chr(fields, 8)),
-    goals_against = as.integer(purrr::map_chr(fields, 9)),
-    points = as.integer(purrr::map_chr(fields, 10))
-  )
-}
+#| include: false
+lang <- "en"
+source("../../../R/2026-12-29-uruguai-a-liga-nacional.R")
 ```
 
-```{r}
-#| echo: false
-fmt_pct <- function(x) {
-  paste0(format(round(100 * x, 1), nsmall = 1), "%")
-}
-fmt_num <- function(x, digits = 1) {
-  format(round(x, digits), nsmall = digits)
-}
-ordinal <- function(x) {
-  suffix <- c("th", "st", "nd", "rd", rep("th", 6))[x %% 10 + 1]
-  suffix[x %% 100 %in% 11:13] <- "th"
-  paste0(x, suffix)
-}
-```
-
-## From 1900 to today
+## The history
 
 The Uruguayan championship has been played since 1900. It is one of the oldest leagues in the world. The timeline below sums up the main changes.
 
-```{r}
-#| echo: false
-#| fig-height: 6.5
-timeline <- tribble(
-  ~year, ~event,
-  "1900", "First championship, with four clubs. The champions are CURCC, the railway company's club.",
-  "1923", "Schism: until 1925, two rival bodies run parallel championships.",
-  "1932", "The championship turns professional.",
-  "1974", "The Liguilla is created: an end-of-season tournament that awards the Copa Libertadores places. It lasts until 2009.",
-  "1994", "The season is split into two tournaments, the Apertura and the Clausura, with a play-off between the winners.",
-  "1999", "Clubs from outside Montevideo join the league.",
-  "2005", "European calendar: until 2015-16, the season starts in the middle of one year and ends in the middle of the next.",
-  "2017", "Back to the calendar year. The Torneo Intermedio is introduced, between the Apertura and the Clausura.",
-  "2027", "The Intermedio gives way to the Copa de la Liga AUF, played at the start of the year."
-) |>
-  mutate(
-    position = rev(row_number()),
-    event = stringr::str_wrap(event, 62)
-  )
+::: {.timeline style="--tl-year: #0038a8; --tl-mark: #fcd116;"}
+1900
+:   First championship, with four clubs. The champions are CURCC, the railway company's club.
 
-ggplot(timeline, aes(y = position)) +
-  annotate(
-    "segment",
-    x = 0, xend = 0, y = 0.6, yend = nrow(timeline) + 0.4,
-    colour = "grey70", linewidth = 1
-  ) +
-  geom_point(aes(x = 0), colour = "#1b7a3d", size = 4) +
-  geom_text(
-    aes(x = -0.04, label = year),
-    hjust = 1, fontface = "bold", colour = "#1b7a3d", size = 4.5
-  ) +
-  geom_text(aes(x = 0.04, label = event), hjust = 0, size = 3.7, lineheight = 0.95) +
-  scale_x_continuous(limits = c(-0.16, 1.1)) +
-  labs(title = "The Uruguayan championship in nine dates") +
-  theme_void() +
-  theme(plot.title = element_text(face = "bold", size = 13))
-```
+1923
+:   Schism: until 1925, two rival bodies run parallel championships.
+
+1932
+:   The championship turns professional.
+
+1974
+:   The Liguilla is created: an end-of-season tournament that awards the Copa Libertadores places. It lasts until 2009.
+
+1994
+:   The season is split into two tournaments, the Apertura and the Clausura, with a play-off between the winners.
+
+1999
+:   Clubs from outside Montevideo join the league.
+
+2005
+:   European calendar: until 2015-16, the season starts in the middle of one year and ends in the middle of the next.
+
+2017
+:   The Torneo Intermedio is introduced, between the Apertura and the Clausura.
+
+2027
+:   The Intermedio gives way to the Copa de la Liga AUF, played at the start of the year.
+:::
 
 Some of these dates need explaining.
 
@@ -128,140 +62,20 @@ Some of these dates need explaining.
 
 **The Liguilla.** Between 1974 and 2009, being Uruguayan champions was not enough to play in the Copa Libertadores. The places came from a separate tournament, at the end of the season, among the best-placed clubs. According to the RSSSF tables, five champions missed the following Libertadores: Nacional (1977), Peñarol (1979 and 1993), Central Español (1984) and Defensor (1987). From 1998, the champions had a guaranteed place.
 
-The size of the league has also changed a lot. To see it, we will count the clubs in each season: the tables from 1900 to 2000 are on a single RSSSF page, and those from 2001 onwards, on one page per season.
-
-```{r}
-# Final tables from 1900 to 2000: one block per season in a single page
-hist_lines <- read_rsssf("uruhist.html")
-block_start <- grep("^\\d{4}:\\s*$", hist_lines)
-
-seasons_old <- tibble(
-  year = as.numeric(substr(hist_lines[block_start], 1, 4)),
-  start = block_start,
-  end = lead(block_start, default = length(hist_lines) + 1) - 1
-) |>
-  mutate(
-    block = purrr::map2(start, end, \(s, e) hist_lines[s:e]),
-    has_table = purrr::map_lgl(block, \(x) any(grepl(table_row, x)))
-  ) |>
-  filter(has_table) |>
-  mutate(
-    table = purrr::map(block, first_table),
-    clubs = purrr::map_int(table, nrow),
-    games = purrr::map_int(table, \(x) max(x$played))
-  ) |>
-  select(year, clubs, games)
-
-# From 2001 onwards: one page per season
-seasons_new <- tibble(
-  page = c(
-    sprintf("uru%02d.html", 1:9),
-    sprintf("uru%d.html", 2010:2016),
-    "uru2016a.html",
-    sprintf("uru%d.html", 2017:2026)
-  ),
-  # 2015-16 ended in June 2016; "2016a" is the short season that followed
-  year = c(2001:2016, 2016.5, 2017:2026)
-) |>
-  mutate(
-    lines = purrr::map(page, read_rsssf),
-    clubs = purrr::map_int(lines, \(x) nrow(first_table(x)))
-  )
-
-clubs_per_season <- bind_rows(
-  seasons_old |> select(year, clubs),
-  seasons_new |> select(year, clubs)
-)
-```
+The size of the league has also changed a lot. The chart below shows the number of clubs in each season.
 
 ```{r}
 #| echo: false
-changes <- tibble(
-  year = c(1932, 1994, 2017),
-  label = c("Professional era", "Apertura and Clausura", "Intermedio")
-)
-
-ggplot(clubs_per_season, aes(x = year, y = clubs)) +
-  geom_vline(
-    data = changes, aes(xintercept = year),
-    linetype = "dashed", colour = "grey50"
-  ) +
-  geom_text(
-    data = changes, aes(x = year - 1, y = 21.5, label = label),
-    hjust = 1, size = 3.3, colour = "grey30"
-  ) +
-  geom_step(colour = "#1b7a3d", linewidth = 1) +
-  scale_x_continuous(breaks = seq(1900, 2020, 20)) +
-  scale_y_continuous(limits = c(0, 22), breaks = seq(0, 20, 4)) +
-  labs(
-    title = "Number of clubs in the Uruguayan top division",
-    x = "Season",
-    y = "Clubs"
-  ) +
-  theme_minimal()
+plot_clubs()
 ```
 
-```{r}
-#| echo: false
-n_first <- clubs_per_season$clubs[clubs_per_season$year == 1900]
-max_clubs <- max(clubs_per_season$clubs)
-year_max_clubs <- clubs_per_season$year[which.max(clubs_per_season$clubs)]
-ten_club_seasons <- clubs_per_season |> filter(year %in% 1942:1968)
-n_2026 <- clubs_per_season$clubs[clubs_per_season$year == 2026]
-last_16 <- clubs_per_season |> filter(year >= 2007)
-
-# Number of rounds: games played divided by the number of opponents
-rounds <- seasons_old |>
-  filter(year %in% 1932:1993) |>
-  mutate(rounds = games / (clubs - 1))
-two_rounds <- sum(rounds$rounds == 2)
-three_rounds <- rounds$year[rounds$rounds == 3]
-```
-
-The first championship had `r n_first` clubs. The record is from `r year_max_clubs`, with `r max_clubs`, the year after the reunification. Between 1942 and 1968, there were always `r unique(ten_club_seasons$clubs)`. Since 2006-07 there have been `r unique(last_16$clubs)`.
+The first championship had `r n_first` clubs. The record is from `r year_max_clubs`, with `r max_clubs`, the year after the reunification. Between 1942 and 1968, there were always `r clubs_1942_1968`. Since 2006-07 there have been `r clubs_since_2007`.
 
 The same tables show what the round-robin looked like. Of the `r nrow(rounds)` seasons from 1932 to 1993, `r two_rounds` were double round-robins, with each club playing every other twice. The exceptions were `r min(three_rounds)` to `r max(three_rounds)`, when they met three times, 1989, when they met only once, and 1948, abandoned because of a players' strike and left without a champion.
 
 ## What a season looks like
 
-We will use 2026 as the example. The season page has the table of each tournament.
-
-```{r}
-lines_2026 <- seasons_new$lines[[which(seasons_new$page == "uru2026.html")]]
-
-# Table that follows a given heading in the 2026 page
-table_2026 <- function(heading) {
-  first_table(lines_2026, grep(heading, lines_2026)[1])
-}
-
-# Split "CD Maldonado (Maldonado)" into club and city
-clean_clubs <- function(data) {
-  data |>
-    mutate(
-      city = if_else(
-        grepl("\\(", club),
-        sub(".*\\((.*)\\).*", "\\1", club),
-        "Montevideo"
-      ),
-      club = sub("\\s*\\(.*", "", club),
-      club = sub("^(CA|CD|C) ", "", club),
-      club = sub(" (FC|dF|CM|Club)$", "", club)
-    )
-}
-
-apertura <- table_2026("^Torneo Apertura 2026$") |> clean_clubs()
-group_a <- table_2026("^Grupo A$") |> clean_clubs()
-group_b <- table_2026("^Grupo B$") |> clean_clubs()
-clausura <- table_2026("^Torneo Clausura 2026$") |> clean_clubs()
-annual <- table_2026("^Tabla Anual 2026$") |> clean_clubs()
-```
-
-```{r}
-#| echo: false
-position_of <- function(data, name) which(data$club == name)
-```
-
-The season has `r nrow(annual)` clubs and four parts:
+Now, let us talk about the current format of the competition, using the 2026 season as the example. It has `r nrow(annual)` clubs and four parts:
 
 1. **Torneo Apertura** ("opening tournament"), in the first half of the year. Everyone plays everyone once: `r max(apertura$played)` rounds.
 2. **Torneo Intermedio**, in the middle of the year. The clubs are split into two groups of `r nrow(group_a)`, according to their position in the Apertura, and play `r max(group_a$played)` rounds within the group. The two group winners meet in a final.
@@ -272,18 +86,7 @@ In 2026, each part had a different leader.
 
 ```{r}
 #| echo: false
-bind_rows(
-  apertura |> slice(1) |> mutate(stage = "Torneo Apertura"),
-  group_a |> slice(1) |> mutate(stage = "Torneo Intermedio, group A"),
-  group_b |> slice(1) |> mutate(stage = "Torneo Intermedio, group B"),
-  clausura |> slice(1) |> mutate(stage = "Torneo Clausura"),
-  annual |> slice(1) |> mutate(stage = "Tabla Anual")
-) |>
-  select(stage, club, played, points) |>
-  knitr::kable(
-    col.names = c("Stage", "First place", "Played", "Points"),
-    align = "llrr"
-  )
+table_leaders()
 ```
 
 Peñarol won the Intermedio (5-1 against Montevideo Wanderers in the final), but that tournament gives no place in the title play-off. Its points do count towards the Tabla Anual, and that is how Peñarol reached the final: `r ordinal(position_of(apertura, "Peñarol"))` in the Apertura, `r ordinal(position_of(clausura, "Peñarol"))` in the Clausura and first over the whole year.
@@ -292,16 +95,7 @@ This is the full Tabla Anual for 2026:
 
 ```{r}
 #| echo: false
-annual |>
-  mutate(
-    position = row_number(),
-    goal_difference = goals_for - goals_against
-  ) |>
-  select(position, club, city, played, won, drawn, lost, goal_difference, points) |>
-  knitr::kable(
-    col.names = c("", "Club", "City", "P", "W", "D", "L", "GD", "Pts"),
-    align = "rllrrrrrr"
-  )
+table_annual()
 ```
 
 The points for Peñarol and Cerro already include a one-point deduction each. Peñarol's was for incidents in the derby against Nacional. Losing points because of crowd trouble is not rare in this league.
@@ -335,87 +129,11 @@ The first is about the schism. The FUF championships of 1923 and 1924 and the re
 
 The second is about CURCC, the Central Uruguay Railway Cricket Club, champions five times between 1900 and 1911. In 1913, the railway company stopped supporting the club, and its football section carried on under the name Peñarol. For Peñarol, it is the same club, founded in 1891. For Nacional, Peñarol are a new club, from 1913, and CURCC's titles are not theirs.
 
-The RSSSF list of champions lets us do the sums both ways.
-
-```{r}
-champion_lines <- read_rsssf("uruchamp.html")
-
-# Keep the season list only; the page ends with totals by club
-totals_start <- grep("^Professional Titles", champion_lines)[1]
-champion_lines <- champion_lines[seq_len(totals_start - 1)]
-
-champions <- tibble(line = champion_lines) |>
-  mutate(
-    # Section headings name the body that organised each championship
-    organiser = case_when(
-      grepl("^Federaci.n Uruguaya", line) ~ "FUF",
-      grepl("^Consejo Provisorio", line) ~ "Consejo Provisorio",
-      grepl("^(Uruguay Association|Liga Uruguaya|Asociaci.n Uruguaya)", line) ~ "AUF"
-    )
-  ) |>
-  tidyr::fill(organiser) |>
-  filter(grepl("^\\d{4}", line)) |>
-  mutate(
-    season = sub("^(\\S+).*", "\\1", line),
-    year = as.integer(substr(season, 1, 4)),
-    champion = trimws(sub("^\\S+\\s+", "", line)),
-    # Drop notes such as "(transitional season)"
-    champion = trimws(sub("\\s*\\(.*$", "", champion)),
-    # "not played", "not finished", "not completed"
-    champion = if_else(grepl("^not ", champion), NA_character_, champion),
-    champion = case_match(
-      champion,
-      "Defensor" ~ "Defensor Sporting",
-      "C.U.R.C.C." ~ "CURCC",
-      .default = champion
-    )
-  ) |>
-  filter(!is.na(champion)) |>
-  select(season, year, organiser, champion)
-
-# Peñarol and CURCC counted as one club
-merge_curcc <- function(club) if_else(club == "CURCC", "Peñarol", club)
-
-count_auf <- champions |>
-  filter(organiser == "AUF") |>
-  count(club = merge_curcc(champion), name = "auf")
-
-count_all <- champions |>
-  count(club = merge_curcc(champion), name = "all")
-
-count_split <- champions |>
-  filter(organiser == "AUF") |>
-  count(club = champion, name = "split")
-
-title_counts <- count_split |>
-  full_join(count_auf, by = "club") |>
-  full_join(count_all, by = "club") |>
-  arrange(desc(coalesce(auf, 0)), desc(split), club)
-```
+The table below does the sums both ways.
 
 ```{r}
 #| echo: false
-title_counts |>
-  mutate(across(c(auf, all, split), \(x) if_else(is.na(x), "–", as.character(x)))) |>
-  select(club, auf, all, split) |>
-  knitr::kable(
-    col.names = c(
-      "Club",
-      "AUF championships",
-      "With the schism tournaments",
-      "AUF, with CURCC apart"
-    ),
-    align = "lrrr"
-  )
-```
-
-```{r}
-#| echo: false
-n_auf <- sum(title_counts$auf, na.rm = TRUE)
-n_all <- sum(title_counts$all, na.rm = TRUE)
-get_count <- function(club_name, column) {
-  title_counts[[column]][title_counts$club == club_name]
-}
+table_titles()
 ```
 
 That makes three counts, and none of them is agreed by everyone:
@@ -432,118 +150,24 @@ Whichever count you take, one thing does not change: almost every title belongs 
 
 ```{r}
 #| echo: false
-#| fig-height: 4.5
-decade_titles <- champions |>
-  filter(organiser == "AUF") |>
-  mutate(
-    decade = factor(floor(year / 10) * 10),
-    group = case_when(
-      champion %in% c("CURCC", "Peñarol", "Nacional") ~ champion,
-      .default = "Others"
-    ),
-    group = factor(group, levels = c("Others", "Nacional", "CURCC", "Peñarol"))
-  ) |>
-  count(decade, group)
-
-ggplot(decade_titles, aes(x = decade, y = n, fill = group)) +
-  geom_col(colour = "white", linewidth = 0.3) +
-  scale_fill_manual(
-    values = c(
-      "Peñarol" = "#e0b000",
-      "CURCC" = "#f0d98a",
-      "Nacional" = "#1f4e9c",
-      "Others" = "#1b7a3d"
-    ),
-    breaks = c("Peñarol", "CURCC", "Nacional", "Others")
-  ) +
-  scale_y_continuous(breaks = seq(0, 12, 2)) +
-  labs(
-    title = "Uruguayan champions by decade",
-    subtitle = "Championships organised by the AUF",
-    x = "Decade",
-    y = "Titles",
-    fill = NULL
-  ) +
-  theme_minimal() +
-  theme(
-    legend.position = "bottom",
-    axis.text.x = element_text(angle = 45, hjust = 1)
-  )
+plot_decades()
 ```
 
 The 2000s have eleven championships because of the short 2005 season, played over half a year to make the switch to the European calendar.
 
-```{r}
-#| echo: false
-auf_champions <- champions |> filter(organiser == "AUF")
-big_two <- c("CURCC", "Peñarol", "Nacional")
-
-share_auf <- mean(auf_champions$champion %in% big_two)
-share_all <- mean(champions$champion %in% big_two)
-share_split <- mean(auf_champions$champion %in% c("Peñarol", "Nacional"))
-
-duopoly <- auf_champions |> filter(year %in% 1932:1975)
-first_other <- auf_champions |>
-  filter(year >= 1932, !champion %in% big_two) |>
-  slice(1)
-gap <- auf_champions |> filter(year %in% 1987:1991)
-since_1992 <- auf_champions |> filter(year >= 1992)
-others_since_1992 <- since_1992 |> filter(!champion %in% big_two)
-
-# Herfindahl-Hirschman index of title shares
-hhi <- function(clubs) sum((table(clubs) / length(clubs))^2)
-hhi_auf <- hhi(merge_curcc(auf_champions$champion))
-hhi_split <- hhi(auf_champions$champion)
-hhi_all <- hhi(merge_curcc(champions$champion))
-n_champions <- n_distinct(merge_curcc(auf_champions$champion))
-```
-
-Of the `r n_auf` AUF championships, `r sum(auf_champions$champion %in% big_two)` went to one of the two, or `r fmt_pct(share_auf)`. With the schism tournaments, the share is `r fmt_pct(share_all)`. Taking CURCC's titles away from Peñarol, it is `r fmt_pct(share_split)`.
+Of the `r n_auf` AUF championships, `r n_big_two` went to one of the two, or `r fmt_pct(share_auf)`. With the schism tournaments, the share is `r fmt_pct(share_all)`. Taking CURCC's titles away from Peñarol, it is `r fmt_pct(share_split)`.
 
 The chart shows three phases:
 
 - **The amateur era (until 1931).** The most open period. River Plate, Wanderers and Rampla Juniors were champions. That River Plate, champions four times, were dissolved in the 1920s, and are not the club of the same name that exists today.
 - **From 1932 to 1975.** `r nrow(duopoly)` championships in a row were won by Peñarol or Nacional. The first club to break the run in the professional era were `r first_other$champion`, in `r first_other$season`.
-- **From 1976 onwards.** The pair are still in front, but no longer alone. Between 1987 and 1991, neither of them were champions: the titles went to `r knitr::combine_words(unique(gap$champion), oxford_comma = FALSE)`. From 1992 to 2026, however, only `r nrow(others_since_1992)` of `r nrow(since_1992)` championships escaped the pair: `r n_distinct(others_since_1992$champion)` different clubs, most recently `r tail(others_since_1992$champion, 1)`, in `r tail(others_since_1992$season, 1)`.
+- **From 1976 onwards.** The pair are still in front, but no longer alone. Between 1987 and 1991, neither of them were champions: the titles went to `r gap_text`. From 1992 to 2026, however, only `r nrow(others_since_1992)` of `r nrow(since_1992)` championships escaped the pair: `r n_distinct(others_since_1992$champion)` different clubs, most recently `r tail(others_since_1992$champion, 1)`, in `r tail(others_since_1992$season, 1)`.
 
 To compare Uruguay with the next countries in the series, we will keep a few indicators.
 
 ```{r}
 #| echo: false
-period_table <- auf_champions |>
-  mutate(
-    period = case_when(
-      year <= 1931 ~ "1900 to 1931 (amateur)",
-      year <= 1993 ~ "1932 to 1993 (round-robin)",
-      .default = "1994 to 2026 (Apertura and Clausura)"
-    )
-  ) |>
-  summarise(
-    championships = n(),
-    champions = n_distinct(merge_curcc(champion)),
-    big_two_share = mean(champion %in% big_two),
-    .by = period
-  )
-
-period_table |>
-  bind_rows(
-    tibble(
-      period = "Total",
-      championships = n_auf,
-      champions = n_champions,
-      big_two_share = share_auf
-    )
-  ) |>
-  mutate(big_two_share = fmt_pct(big_two_share)) |>
-  knitr::kable(
-    col.names = c(
-      "Period",
-      "Championships",
-      "Different champions",
-      "Titles won by Peñarol (with CURCC) and Nacional"
-    ),
-    align = "lrrr"
-  )
+table_periods()
 ```
 
 One way to sum up concentration in a single number is the Herfindahl-Hirschman index (HHI), widely used in economics to measure market concentration. Take each club's share of the titles, square each share and add them all up. The result runs from close to 0, when the titles are spread among many clubs, to 1, when a single club has won them all.
@@ -556,23 +180,12 @@ Another way to read the index is through its inverse: an HHI of `r fmt_num(hhi_a
 
 The other concentration is geographical.
 
-```{r}
-#| echo: false
-outside <- annual |>
-  mutate(position = row_number()) |>
-  filter(city != "Montevideo")
-```
-
 Every Uruguayan champion in history, in any of the three counts, is from Montevideo. Until 1998, in fact, only clubs from the capital played in the championship: football in the rest of the country, known as the interior, had its own leagues.
 
-Clubs from the interior joined in 1999. In 2026, there were `r nrow(outside)` of them among the `r nrow(annual)`: `r knitr::combine_words(paste0(outside$club, " (", outside$city, ")"), oxford_comma = FALSE)`. The best placed in the Tabla Anual were `r outside$club[1]`, in `r ordinal(outside$position[1])` place. Las Piedras, home of Juventud, is part of the Montevideo metropolitan area.
+Clubs from the interior joined in 1999. In 2026, there were `r nrow(outside)` of them among the `r nrow(annual)`: `r outside_text`. The best placed in the Tabla Anual were `r outside$club[1]`, in `r ordinal(outside$position[1])` place. Las Piedras, home of Juventud, is part of the Montevideo metropolitan area.
 
 No club from outside the capital have been Uruguayan champions. Two have won short tournaments: Rocha, in the 2005-06 Apertura, and Plaza Colonia, in the 2015-16 Clausura and the 2021 Apertura.
 
-## Caveats
+## Code
 
-The numbers in this post depend on choices. The share of titles won by Peñarol and Nacional and the HHI change with the count, which is why we show all three. The conclusion is the same in each of them, but the exact number is not.
-
-All the tables come from a single source, RSSSF, which is maintained by volunteers. The dates and rules mentioned in the text were checked against other sources, but the old tables, especially those from the amateur era, have no second source that is easy to consult.
-
-Finally, knowing that two clubs win almost everything does not tell us why. The format with Apertura, Clausura and finals gives outsiders more of a chance than a round-robin does, but the two periods cannot be compared on format alone: Uruguayan football in 1950 and in 2020 differ in almost everything. We will come back to this question when there are other countries to compare with.
+This post was made in R. The code that downloads the data from RSSSF and builds every number, table and chart is in a single script, [available on GitHub](https://github.com/williamorim/two-nil/blob/main/R/2026-12-29-uruguai-a-liga-nacional.R).
